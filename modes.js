@@ -54,8 +54,7 @@
         pyodidePromise = (async () => {
             note("Memuat Python runtime dan konfigurasi negara...");
             pyodide = await loadPyodide();
-            await pyodide.loadPackage("micropip");
-            await pyodide.runPythonAsync("import micropip; await micropip.install('pyyaml')");
+            await pyodide.loadPackage("pyyaml");
 
             const folder = "Paket%20Konversi%20Nilai/Konversi";
             const converterUrl = new URL("./" + folder + "/converter.py", location.href);
