@@ -205,8 +205,12 @@ class Konverter:
                 raise ConversionError("Target maksimum harus lebih besar dari target minimum.")
 
             if method == "proportional":
-                result = target_min + (value - minimum) / (maximum - minimum) * (target_max - target_min)
-                formula = f"T = {target_min:g} + (A-{minimum:g})/({maximum:g}-{minimum:g})*({target_max:g}-{target_min:g})"
+                ratio = (value - minimum) / (maximum - minimum)
+                if scale.get("direction", "asc") == "desc":
+                    ratio = 1 - ratio
+                result = target_min + ratio * (target_max - target_min)
+                direction_note = "1-" if scale.get("direction", "asc") == "desc" else ""
+                formula = f"T = {target_min:g} + {direction_note}(A-{minimum:g})/({maximum:g}-{minimum:g})*({target_max:g}-{target_min:g})"
                 passed = None
             else:
                 source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
