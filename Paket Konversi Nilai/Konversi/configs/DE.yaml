@@ -1,0 +1,29 @@
+country: DE
+name: Jerman
+levels:
+  SMA:
+    scale:
+      min: 1
+      max: 6
+      pass: 4
+      direction: desc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: german_to
+    status: estimasi
+    source: KMK (formula asal); konversi balik estimasi
+  PT:
+    scale:
+      min: 1
+      max: 5
+      pass: 4
+      direction: desc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: german_to
+    status: estimasi
+    source: KMK

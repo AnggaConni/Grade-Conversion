@@ -1,0 +1,20 @@
+country: SA
+name: Arab Saudi
+levels:
+  SD:
+    scale:
+      min: 0
+      max: 100
+      pass: 50
+      direction: asc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: anchored
+    status: estimasi
+    source: World Population Review
+  SMP:
+    extends: SD
+  SMA:
+    extends: SD

@@ -1,0 +1,20 @@
+country: MY
+name: Malaysia
+levels:
+  SD:
+    scale:
+      min: 0
+      max: 100
+      pass: 40
+      direction: asc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: anchored
+    status: estimasi
+    source: Kementerian Pendidikan Malaysia
+  SMP:
+    extends: SD
+  SMA:
+    extends: SD

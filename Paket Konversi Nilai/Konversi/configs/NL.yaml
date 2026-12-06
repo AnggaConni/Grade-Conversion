@@ -1,0 +1,18 @@
+country: NL
+name: Belanda
+levels:
+  SMA:
+    scale:
+      min: 1
+      max: 10
+      pass: 5.5
+      direction: asc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: anchored
+    status: estimasi
+    source: Nuffic; Wikipedia
+  PT:
+    extends: SMA

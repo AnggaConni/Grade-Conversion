@@ -1,0 +1,18 @@
+country: IN
+name: India
+levels:
+  SMP:
+    scale:
+      min: 0
+      max: 100
+      pass: 33
+      direction: asc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: anchored
+    status: estimasi
+    source: CBSE; Wikipedia
+  SMA:
+    extends: SMP

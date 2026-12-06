@@ -1,0 +1,15 @@
+negara,jenjang,nilai_asli,nilai_konversi,predikat,lulus,metode,status,sumber,rumus
+CN,SD,85.0,90.62,A,True,anchored,estimasi,World Population Review; Wikipedia Grading Systems,T = 75 + (A-60)/(100-60)*(100-75)
+CN,SMP,92.0,95.0,A,True,anchored,estimasi,World Population Review; Wikipedia Grading Systems,T = 75 + (A-60)/(100-60)*(100-75)
+JP,SMA,4.0,91.67,A,True,anchored,estimasi,Wikipedia; World Population Review,T = 75 + (A-2)/(5-2)*(100-75)
+KR,SMP,2.0,94,A,True,band,estimasi,Wikipedia; EM Studio,Band 2 -> 94
+DE,SMA,2.0,91.67,A,True,german_to,estimasi,KMK (formula asal); konversi balik estimasi,T = 100 - (German-1)/3*(100-75)
+DE,PT,3.0,83.33,B,True,german_to,estimasi,KMK,T = 100 - (German-1)/3*(100-75)
+NL,SMA,8.0,88.89,B,True,anchored,estimasi,Nuffic; Wikipedia,T = 75 + (A-5.5)/(10-5.5)*(100-75)
+GB,SMA,A,90,A,True,band,estimasi,Ofqual; UCAS,Band A -> 90
+US,PT,3.5,95.83,A,True,anchored,estimasi,College Board; Wikipedia,T = 75 + (A-1.0)/(4.0-1.0)*(100-75)
+IN,SMA,90.0,96.27,A,True,anchored,estimasi,CBSE; Wikipedia,T = 75 + (A-33)/(100-33)*(100-75)
+MY,SD,80.0,91.67,A,True,anchored,estimasi,Kementerian Pendidikan Malaysia,T = 75 + (A-40)/(100-40)*(100-75)
+SA,SMP,70.0,85.0,B,True,anchored,estimasi,World Population Review,T = 75 + (A-50)/(100-50)*(100-75)
+FR,SMA,14.0,85.0,B,True,anchored,estimasi,Wikipedia,T = 75 + (A-10)/(20-10)*(100-75)
+AU,SD,B,85,B,True,band,estimasi,ACARA,Band B -> 85

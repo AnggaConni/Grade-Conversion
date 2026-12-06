@@ -1,0 +1,28 @@
+country: GB
+name: Inggris
+levels:
+  SMP:
+    scale:
+      min: 0
+      max: 9
+      pass: 4
+      direction: asc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: band
+    status: estimasi
+    source: Ofqual; UCAS
+    fail_bands:
+    - U
+    - F
+    bands:
+      A*: 96
+      A: 90
+      B: 82
+      C: 75
+      D: 68
+      E: 60
+  SMA:
+    extends: SMP

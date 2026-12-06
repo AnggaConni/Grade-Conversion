@@ -1,0 +1,28 @@
+country: AU
+name: Australia
+levels:
+  SD:
+    scale:
+      min: 0
+      max: 4
+      pass: 1
+      direction: asc
+    target:
+      min: 0
+      max: 100
+      pass: 75
+    method: band
+    status: estimasi
+    source: ACARA
+    fail_bands:
+    - E
+    bands:
+      A: 95
+      B: 85
+      C: 77
+      D: 70
+      E: 60
+  SMP:
+    extends: SD
+  SMA:
+    extends: SD
