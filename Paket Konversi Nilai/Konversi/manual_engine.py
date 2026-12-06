@@ -105,33 +105,68 @@ def convert(value: Any, rule: dict) -> dict:
         if key not in table: raise ManualRuleError(f"Nilai '{value}' tidak ditemukan di tabel.")
         result = _number(table[key], "Nilai target")
         formula = f"Tabel: {key} → {result}"
-    elif kind in ("linear", "formula"):
+    elif kind == "linear":
         s = rule.get("source_scale") or {}; t = rule.get("target_scale") or {}
-        smin = _number(s.get("min"), "Sumber minimum"); smax = _number(s.get("max"), "Sumber maksimum")
-        tmin = _number(t.get("min",0), "Target minimum"); tmax = _number(t.get("max",100), "Target maksimum")
-        if smax <= smin or tmax <= tmin: raise ManualRuleError("Rentang maksimum harus lebih besar dari minimum.")
-        if not rule.get("allow_outside",False) and not smin <= a <= smax: raise ManualRuleError(f"Nilai harus berada di antara {smin:g} dan {smax:g}.")
-        if kind == "linear":
-            direction = s.get("direction","asc")
-            ratio = (a-smin)/(smax-smin)
-            if direction == "desc": ratio = 1-ratio
-            result = tmin + ratio*(tmax-tmin)
-            formula = "T = target_min + rasio × (target_max - target_min)"
-        elif kind == "anchored":
-            anchors = rule.get("anchors") or []
-            if len(anchors) < 2: raise ManualRuleError("Anchored conversion memerlukan minimal dua titik acuan.")
-            pts = [(_number(p.get("source"),"Nilai sumber acuan"),_number(p.get("target"),"Nilai target acuan")) for p in anchors]
-            result = _interpolate(a,pts,rule.get("allow_outside",False))
-            formula = "Interpolasi linear antar titik acuan"
-        else:
-            variables.update({"min":smin,"max":smax,"target_min":tmin,"target_max":tmax,
-                              "pass_mark":_number(s.get("pass",smin),"Batas lulus")})
-            result = evaluate_formula(rule.get("formula",""),variables)
-            formula = "T = " + rule["formula"]
-    elif kind in ("multipoint","piecewise"):
-        pts = [(_number(p.get("source"),"Nilai sumber"),_number(p.get("target"),"Nilai target")) for p in rule.get("points",[])]
+        smin = _number(s.get("min"), "Nilai asal minimum"); smax = _number(s.get("max"), "Nilai asal maksimum")
+        tmin = _number(t.get("min",0), "Nilai hasil minimum"); tmax = _number(t.get("max",100), "Nilai hasil maksimum")
+        if smax <= smin or tmax <= tmin: raise ManualRuleError("Batas maksimum harus lebih besar dari minimum.")
+        if not rule.get("allow_outside",False) and not smin <= a <= smax:
+            raise ManualRuleError(f"Nilai harus berada di antara {smin:g} dan {smax:g}.")
+        ratio = (a-smin)/(smax-smin)
+        if s.get("direction","asc") == "desc": ratio = 1-ratio
+        result = tmin + ratio*(tmax-tmin)
+        formula = "Pemetaan linear dari rentang nilai asal ke rentang nilai hasil"
+    elif kind == "anchored":
+        anchors = rule.get("anchors") or []
+        if len(anchors) != 2: raise ManualRuleError("Anchored harus menggunakan tepat dua titik patokan.")
+        pts = [(_number(p.get("source"),"Nilai asal pada titik"),_number(p.get("target"),"Nilai hasil pada titik")) for p in anchors]
         result = _interpolate(a,pts,rule.get("allow_outside",False))
-        formula = "Interpolasi per segmen berdasarkan titik acuan"
+        formula = "Satu garis lurus yang menghubungkan dua titik patokan"
+    elif kind == "multipoint":
+        points = rule.get("points") or []
+        if len(points) < 3: raise ManualRuleError("Multi-point memerlukan minimal tiga titik patokan. Untuk dua titik, pilih Anchored.")
+        pts = [(_number(p.get("source"),"Nilai asal pada titik"),_number(p.get("target"),"Nilai hasil pada titik")) for p in points]
+        result = _interpolate(a,pts,rule.get("allow_outside",False))
+        formula = "Interpolasi linear di antara tiga atau lebih titik patokan"
+    elif kind == "piecewise":
+        segments = rule.get("segments") or []
+        if not segments: raise ManualRuleError("Tambahkan minimal satu aturan segmen.")
+        parsed = []
+        for segment in segments:
+            lo = _number(segment.get("source_min"),"Nilai asal minimum segmen")
+            hi = _number(segment.get("source_max"),"Nilai asal maksimum segmen")
+            if hi <= lo: raise ManualRuleError("Batas maksimum setiap segmen harus lebih besar dari minimum.")
+            method = str(segment.get("method","linear")).lower()
+            if method == "linear":
+                ylo = _number(segment.get("target_min"),"Nilai hasil minimum segmen")
+                yhi = _number(segment.get("target_max"),"Nilai hasil maksimum segmen")
+                payload = (lo,hi,method,ylo,yhi)
+            elif method == "constant":
+                target_value = _number(segment.get("target_value"),"Nilai hasil tetap segmen")
+                payload = (lo,hi,method,target_value,target_value)
+            else:
+                raise ManualRuleError("Metode segmen hanya boleh 'linear' atau 'constant'.")
+            parsed.append(payload)
+        parsed.sort(key=lambda item:item[0])
+        for previous,current in zip(parsed,parsed[1:]):
+            if current[0] <= previous[1]:
+                raise ManualRuleError("Rentang segmen bertumpang tindih. Pisahkan batasnya agar satu nilai hanya masuk satu segmen.")
+        matches = [segment for segment in parsed if segment[0] <= a <= segment[1]]
+        if not matches: raise ManualRuleError("Nilai tidak masuk ke segmen mana pun. Periksa batas nilai asal setiap segmen.")
+        lo,hi,method,ylo,yhi = matches[0]
+        result = ylo if method == "constant" else ylo + (a-lo)/(hi-lo)*(yhi-ylo)
+        formula = f"Segmen {lo:g}–{hi:g}: " + ("nilai hasil tetap" if method == "constant" else "pemetaan linear")
+    elif kind == "formula":
+        s = rule.get("source_scale") or {}; t = rule.get("target_scale") or {}
+        smin = _number(s.get("min"), "Nilai asal minimum"); smax = _number(s.get("max"), "Nilai asal maksimum")
+        tmin = _number(t.get("min",0), "Nilai hasil minimum"); tmax = _number(t.get("max",100), "Nilai hasil maksimum")
+        if smax <= smin: raise ManualRuleError("Nilai asal maksimum harus lebih besar dari minimum.")
+        if not rule.get("allow_outside",False) and not smin <= a <= smax:
+            raise ManualRuleError(f"Nilai harus berada di antara {smin:g} dan {smax:g}.")
+        variables.update({"min":smin,"max":smax,"target_min":tmin,"target_max":tmax,
+                          "pass_mark":_number(s.get("pass",smin),"Batas lulus")})
+        result = evaluate_formula(rule.get("formula",""),variables)
+        formula = "Rumus khusus: " + rule["formula"]
     elif kind == "interval":
         matched = None
         for band in rule.get("intervals",[]):
