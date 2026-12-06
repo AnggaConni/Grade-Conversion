@@ -38,8 +38,13 @@ class Konverter:
         if not paths:
             return
         for path in paths:
-            with open(path, encoding="utf-8") as f:
-                cfg = yaml.safe_load(f) or {}
+            try:
+                with open(path, encoding="utf-8") as f:
+                    cfg = yaml.safe_load(f) or {}
+            except yaml.YAMLError as exc:
+                raise ConversionError(f"YAML tidak valid pada {path}: {exc}") from None
+            if not isinstance(cfg, dict):
+                raise ConversionError(f"Isi konfigurasi harus berupa objek YAML pada {path}")
             code = cfg.get("country")
             if not code or code in self.negara:
                 raise ConversionError(f"Kode negara kosong atau duplikat pada {path}")
@@ -58,6 +63,8 @@ class Konverter:
     def _resolve_level(self, levels: dict, level: str, seen: set[str]) -> dict:
         if level in seen:
             raise ConversionError(f"Siklus pewarisan konfigurasi terdeteksi pada {level}")
+        if not isinstance(levels[level], dict):
+            raise ConversionError(f"Konfigurasi jenjang {level} harus berupa objek.")
         spec = dict(levels[level])
         parent = spec.pop("extends", None)
         if not parent:
@@ -110,6 +117,8 @@ class Konverter:
             raise ConversionError(f"Nilai {value:g} di luar rentang {minimum:g}–{maximum:g}.")
 
         direction = scale.get("direction", "asc")
+        if direction not in ("asc", "desc"):
+            raise ConversionError("Arah skala harus asc atau desc.")
         passed: bool | None = None
         if "pass" in scale:
             threshold = self._number(scale["pass"], "Ambang kelulusan")
@@ -120,6 +129,10 @@ class Konverter:
             target = spec["target"]
             target_pass = self._number(target["pass"], "Batas lulus target")
             target_max = self._number(target["max"], "Nilai maksimum target")
+            if not minimum <= source_pass < maximum:
+                raise ConversionError("Batas lulus sumber harus berada dalam rentang sumber dan di bawah maksimum.")
+            if target_max <= target_pass:
+                raise ConversionError("Nilai maksimum target harus lebih tinggi dari batas lulus target.")
             if direction == "asc":
                 denominator = maximum - source_pass
                 if denominator <= 0:
@@ -137,6 +150,8 @@ class Konverter:
             target = spec["target"]
             target_min = self._number(target["min"], "Target minimum")
             target_max = self._number(target["max"], "Target maksimum")
+            if target_max <= target_min:
+                raise ConversionError("Target maksimum harus lebih besar dari target minimum.")
             result = target_min + (value - minimum) / (maximum - minimum) * (target_max - target_min)
             formula = f"T = {target_min:g} + (A-{minimum:g})/({maximum:g}-{minimum:g})*({target_max:g}-{target_min:g})"
 
@@ -145,15 +160,17 @@ class Konverter:
             target_max = self._number(target["max"], "Target maksimum")
             target_pass = self._number(target["pass"], "Target batas lulus")
             source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
-            if direction != "desc" or source_pass <= minimum:
+            if target_max <= target_pass:
+                raise ConversionError("Target maksimum harus lebih tinggi dari target batas lulus.")
+            if direction != "desc" or not minimum < source_pass <= maximum:
                 raise ConversionError("german_to memerlukan skala descending dan batas lulus di atas minimum.")
             result = target_max - (value - minimum) / (source_pass - minimum) * (target_max - target_pass)
             formula = f"T = {target_max:g} - (A-{minimum:g})/({source_pass:g}-{minimum:g})*({target_max:g}-{target_pass:g})"
 
         elif method == "bavarian":
             source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
-            if direction != "asc" or maximum <= source_pass:
-                raise ConversionError("bavarian memerlukan skala ascending dengan maksimum di atas batas lulus.")
+            if direction != "asc" or not minimum <= source_pass < maximum:
+                raise ConversionError("bavarian memerlukan skala ascending dengan batas lulus di dalam rentang dan di bawah maksimum.")
             result = 1 + 3 * (maximum - value) / (maximum - source_pass)
             formula = f"German = 1 + 3*({maximum:g}-A)/({maximum:g}-{source_pass:g})"
             return self._out(code, level, original, result, method, status, source,
