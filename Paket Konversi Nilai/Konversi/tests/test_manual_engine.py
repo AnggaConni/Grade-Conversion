@@ -24,13 +24,40 @@ class ManualEngineTests(unittest.TestCase):
         with self.assertRaises(manual.ManualRuleError):
             manual.evaluate_formula("__import__('os').system('x')", {"A":1})
 
-    def test_anchored_interpolation(self):
-        rule={"kind":"anchored","anchors":[{"source":0,"target":40},{"source":60,"target":70},{"source":100,"target":100}]}
-        self.assertEqual(manual.convert(30,rule)["nilai_konversi"],55)
+    def test_anchored_interpolation_uses_exactly_two_points(self):
+        rule={"kind":"anchored","anchors":[{"source":0,"target":40},{"source":100,"target":100}]}
+        self.assertEqual(manual.convert(50,rule)["nilai_konversi"],70)
 
-    def test_multipoint_interpolation(self):
+    def test_anchored_rejects_more_than_two_points(self):
+        rule={"kind":"anchored","anchors":[{"source":0,"target":40},{"source":50,"target":70},{"source":100,"target":100}]}
+        with self.assertRaises(manual.ManualRuleError):
+            manual.convert(50,rule)
+
+    def test_multipoint_interpolation_requires_three_points(self):
         rule={"kind":"multipoint","points":[{"source":0,"target":40},{"source":60,"target":70},{"source":80,"target":85},{"source":100,"target":100}]}
         self.assertEqual(manual.convert(70,rule)["nilai_konversi"],77.5)
+
+    def test_multipoint_rejects_only_two_points(self):
+        rule={"kind":"multipoint","points":[{"source":0,"target":40},{"source":100,"target":100}]}
+        with self.assertRaises(manual.ManualRuleError):
+            manual.convert(50,rule)
+
+    def test_piecewise_linear_and_constant_segments(self):
+        rule={"kind":"piecewise","segments":[
+            {"source_min":0,"source_max":59,"target_min":0,"target_max":59,"method":"linear"},
+            {"source_min":60,"source_max":79,"target_min":60,"target_max":79,"method":"linear"},
+            {"source_min":80,"source_max":100,"target_value":100,"method":"constant"}
+        ]}
+        self.assertEqual(manual.convert(70,rule)["nilai_konversi"],70)
+        self.assertEqual(manual.convert(90,rule)["nilai_konversi"],100)
+
+    def test_piecewise_rejects_overlapping_segments(self):
+        rule={"kind":"piecewise","segments":[
+            {"source_min":0,"source_max":60,"target_min":0,"target_max":60,"method":"linear"},
+            {"source_min":60,"source_max":100,"target_min":60,"target_max":100,"method":"linear"}
+        ]}
+        with self.assertRaises(manual.ManualRuleError):
+            manual.convert(60,rule)
 
     def test_table_supports_letter_grades(self):
         self.assertEqual(manual.convert("A",{"kind":"table","table":{"A":95}})["nilai_konversi"],95)
