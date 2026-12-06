@@ -6,7 +6,7 @@ allow-list; eval/exec and arbitrary Python are never used.
 """
 from __future__ import annotations
 import ast
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import math
 import re
 from typing import Any
@@ -212,7 +212,13 @@ def convert(value: Any, rule: dict) -> dict:
         raise ManualRuleError(f"Jenis aturan belum didukung: {kind}")
     if isinstance(result, bool) or not isinstance(result, (int, float)) or not math.isfinite(result):
         raise ManualRuleError("Hasil harus berupa angka riil yang finite.")
-    return {"nilai_asli":value,"nilai_konversi":float(Decimal(str(result)).quantize(Decimal(1).scaleb(-precision), rounding=ROUND_HALF_UP)),"metode":"manual_"+kind,
+    try:
+        rounded = float(Decimal(str(result)).quantize(
+            Decimal(1).scaleb(-precision), rounding=ROUND_HALF_UP
+        ))
+    except (InvalidOperation, ValueError, OverflowError):
+        raise ManualRuleError("Hasil tidak dapat dibulatkan pada presisi yang diminta.") from None
+    return {"nilai_asli":value,"nilai_konversi":rounded,"metode":"manual_"+kind,
             "rumus":formula,"status_metodologi":"manual_tidak_terverifikasi","sumber":source,
             "precision":precision,"rule_kind":kind}
 
