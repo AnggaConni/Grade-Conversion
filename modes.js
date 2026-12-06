@@ -309,6 +309,14 @@ Kembalikan JSON valid saja:
                 el("manualLevel").value = first.education_level || "";
                 el("manualMethod").value = "proportional";
                 el("manualMethod").dispatchEvent(new Event("change"));
+                if (first.source_scale) {
+                    if (first.source_scale.min !== null && first.source_scale.min !== undefined)
+                        el("srcMin").value = first.source_scale.min;
+                    if (first.source_scale.max !== null && first.source_scale.max !== undefined)
+                        el("srcMax").value = first.source_scale.max;
+                    if (first.source_scale.direction === "desc" || first.source_scale.direction === "asc")
+                        el("srcDirection").value = first.source_scale.direction;
+                }
                 el("manualGrades").value = students.flatMap(student =>
                     (student.subjects || []).map(row =>
                         (students.length > 1 ? (student.name || "Siswa") + " - " : "") +
