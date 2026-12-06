@@ -67,9 +67,14 @@ def _expr(node: ast.AST, vars: dict[str, float]) -> float:
 def evaluate_formula(formula: str, variables: dict[str, float]) -> float:
     if not isinstance(formula, str) or len(formula) > 300:
         raise ManualRuleError("Rumus kosong atau terlalu panjang (maksimum 300 karakter).")
-    try: safe_formula = re.sub(r"\\bpass\\b", "pass_mark", formula.replace("^", "**"))\n    tree = ast.parse(safe_formula, mode="eval")
-    except SyntaxError: raise ManualRuleError("Sintaks rumus tidak valid.") from None
-    if sum(1 for _ in ast.walk(tree)) > 80: raise ManualRuleError("Rumus terlalu kompleks.")
+    try:
+        # "pass" is a supported user-facing variable name, but a Python keyword.
+        safe_formula = re.sub(r"\\bpass\\b", "pass_mark", formula.replace("^", "**"))
+        tree = ast.parse(safe_formula, mode="eval")
+    except SyntaxError:
+        raise ManualRuleError("Sintaks rumus tidak valid.") from None
+    if sum(1 for _ in ast.walk(tree)) > 80:
+        raise ManualRuleError("Rumus terlalu kompleks.")
     return _expr(tree, variables)
 
 def _interpolate(x: float, points: list[tuple[float,float]], extrapolate: bool=False) -> float:
