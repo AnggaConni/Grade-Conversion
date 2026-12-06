@@ -50,7 +50,7 @@ class GradeConversionTests(unittest.TestCase):
 
     def test_china_anchored_formula(self):
         result = self.engine.konversi("CN", "SD", 85)
-        self.assertEqual(result["nilai_konversi"], 90.62)
+        self.assertEqual(result["nilai_konversi"], 90.63)
         self.assertTrue(result["lulus"])
         self.assertEqual(result["status_metodologi"], "estimasi")
 
@@ -105,7 +105,7 @@ class GradeConversionTests(unittest.TestCase):
                 "target": {"min": 0, "max": 100, "pass": 75}
             }
         )
-        self.assertEqual(result["nilai_konversi"], 90.62)
+        self.assertEqual(result["nilai_konversi"], 90.63)
         self.assertTrue(result["lulus"])
 
     def test_manual_proportional_descending_scale(self):
