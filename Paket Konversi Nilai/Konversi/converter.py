@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 import math
 import os
@@ -38,8 +39,13 @@ class Konverter:
         if not paths:
             return
         for path in paths:
-            with open(path, encoding="utf-8") as f:
-                cfg = yaml.safe_load(f) or {}
+            try:
+                with open(path, encoding="utf-8") as f:
+                    cfg = yaml.safe_load(f) or {}
+            except yaml.YAMLError as exc:
+                raise ConversionError(f"YAML tidak valid pada {path}: {exc}") from None
+            if not isinstance(cfg, dict):
+                raise ConversionError(f"Isi konfigurasi harus berupa objek YAML pada {path}")
             code = cfg.get("country")
             if not code or code in self.negara:
                 raise ConversionError(f"Kode negara kosong atau duplikat pada {path}")
@@ -58,6 +64,8 @@ class Konverter:
     def _resolve_level(self, levels: dict, level: str, seen: set[str]) -> dict:
         if level in seen:
             raise ConversionError(f"Siklus pewarisan konfigurasi terdeteksi pada {level}")
+        if not isinstance(levels[level], dict):
+            raise ConversionError(f"Konfigurasi jenjang {level} harus berupa objek.")
         spec = dict(levels[level])
         parent = spec.pop("extends", None)
         if not parent:
@@ -110,6 +118,8 @@ class Konverter:
             raise ConversionError(f"Nilai {value:g} di luar rentang {minimum:g}–{maximum:g}.")
 
         direction = scale.get("direction", "asc")
+        if direction not in ("asc", "desc"):
+            raise ConversionError("Arah skala harus asc atau desc.")
         passed: bool | None = None
         if "pass" in scale:
             threshold = self._number(scale["pass"], "Ambang kelulusan")
@@ -120,6 +130,10 @@ class Konverter:
             target = spec["target"]
             target_pass = self._number(target["pass"], "Batas lulus target")
             target_max = self._number(target["max"], "Nilai maksimum target")
+            if not minimum <= source_pass < maximum:
+                raise ConversionError("Batas lulus sumber harus berada dalam rentang sumber dan di bawah maksimum.")
+            if target_max <= target_pass:
+                raise ConversionError("Nilai maksimum target harus lebih tinggi dari batas lulus target.")
             if direction == "asc":
                 denominator = maximum - source_pass
                 if denominator <= 0:
@@ -137,6 +151,8 @@ class Konverter:
             target = spec["target"]
             target_min = self._number(target["min"], "Target minimum")
             target_max = self._number(target["max"], "Target maksimum")
+            if target_max <= target_min:
+                raise ConversionError("Target maksimum harus lebih besar dari target minimum.")
             result = target_min + (value - minimum) / (maximum - minimum) * (target_max - target_min)
             formula = f"T = {target_min:g} + (A-{minimum:g})/({maximum:g}-{minimum:g})*({target_max:g}-{target_min:g})"
 
@@ -145,15 +161,17 @@ class Konverter:
             target_max = self._number(target["max"], "Target maksimum")
             target_pass = self._number(target["pass"], "Target batas lulus")
             source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
-            if direction != "desc" or source_pass <= minimum:
+            if target_max <= target_pass:
+                raise ConversionError("Target maksimum harus lebih tinggi dari target batas lulus.")
+            if direction != "desc" or not minimum < source_pass <= maximum:
                 raise ConversionError("german_to memerlukan skala descending dan batas lulus di atas minimum.")
             result = target_max - (value - minimum) / (source_pass - minimum) * (target_max - target_pass)
             formula = f"T = {target_max:g} - (A-{minimum:g})/({source_pass:g}-{minimum:g})*({target_max:g}-{target_pass:g})"
 
         elif method == "bavarian":
             source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
-            if direction != "asc" or maximum <= source_pass:
-                raise ConversionError("bavarian memerlukan skala ascending dengan maksimum di atas batas lulus.")
+            if direction != "asc" or not minimum <= source_pass < maximum:
+                raise ConversionError("bavarian memerlukan skala ascending dengan batas lulus di dalam rentang dan di bawah maksimum.")
             result = 1 + 3 * (maximum - value) / (maximum - source_pass)
             formula = f"German = 1 + 3*({maximum:g}-A)/({maximum:g}-{source_pass:g})"
             return self._out(code, level, original, result, method, status, source,
@@ -175,7 +193,14 @@ class Konverter:
             raise ConversionError("Spesifikasi konversi manual tidak valid.")
         method = str(spec.get("method", "")).lower()
         source = str(spec.get("source") or "Aturan manual dari pengguna")
-        precision = int(spec.get("precision", 2))
+        raw_precision = spec.get("precision", 2)
+        try:
+            if isinstance(raw_precision, bool): raise ValueError
+            precision = int(raw_precision)
+            if not isinstance(raw_precision, int) and str(raw_precision).strip() not in (str(precision), f"{precision}.0"):
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            raise ConversionError("Presisi harus berupa bilangan bulat 0–6.") from None
         if precision < 0 or precision > 6:
             raise ConversionError("Presisi harus antara 0 dan 6.")
         original = nilai
@@ -216,6 +241,10 @@ class Konverter:
                 source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
                 target_pass = self._number(target.get("pass"), "Batas lulus target")
                 direction = scale.get("direction", "asc")
+                if not minimum <= source_pass < maximum:
+                    raise ConversionError("Batas lulus sumber harus berada dalam rentang sumber dan di bawah maksimum.")
+                if not target_min <= target_pass < target_max:
+                    raise ConversionError("Batas lulus target harus berada dalam rentang target dan di bawah maksimum.")
                 if direction == "asc":
                     denominator = maximum - source_pass
                     if denominator <= 0:
@@ -243,11 +272,18 @@ class Konverter:
     def _out(self, code, level, original, result, method, status, source,
              formula, passed, spec, unit="skala 0-100"):
         precision = int(spec.get("precision", 2))
+        try:
+            rounded = float(Decimal(str(result)).quantize(
+                Decimal(1).scaleb(-precision), rounding=ROUND_HALF_UP
+            ))
+        except (InvalidOperation, ValueError):
+            raise ConversionError("Hasil tidak dapat dibulatkan pada presisi yang diminta.") from None
         return {
             "negara": code,
             "jenjang": level,
             "nilai_asli": original,
-            "nilai_konversi": round(result, precision),
+            "nilai_konversi": rounded,
+            "predikat": self._predikat(rounded, spec),
             "satuan": unit,
             "lulus": passed,
             "status_kelulusan": "lulus" if passed is True else "tidak_lulus" if passed is False else "tidak_ditetapkan",
@@ -257,6 +293,29 @@ class Konverter:
             "rumus": formula,
             "versi_metodologi": spec.get("version", "1.0"),
         }
+
+    @staticmethod
+    def _predikat(value: Any, spec: dict) -> str | None:
+        """Return a label only when the YAML explicitly defines target thresholds."""
+        if value is None:
+            return None
+        target = spec.get("target") or {}
+        thresholds = target.get("predicates") or spec.get("predicates")
+        if not isinstance(thresholds, dict) or not thresholds:
+            return None
+        parsed = []
+        for label, threshold in thresholds.items():
+            try:
+                parsed.append((float(threshold), str(label)))
+            except (TypeError, ValueError):
+                raise ConversionError(f"Ambang predikat {label} harus berupa angka.") from None
+        if any(not math.isfinite(v) for v, _ in parsed):
+            raise ConversionError("Ambang predikat harus berupa angka finite.")
+        parsed.sort(reverse=True)
+        for threshold, label in parsed:
+            if float(value) >= threshold:
+                return label
+        return None
 
     @staticmethod
     def _cocok_band(value: Any, bands: dict) -> Any:
@@ -276,17 +335,6 @@ class Konverter:
         except (TypeError, ValueError):
             pass
         return None
-
-
-def _predikat(value):
-    if value is None:
-        return "-"
-    value = float(value)
-    if value >= 90: return "A"
-    if value >= 80: return "B"
-    if value >= 70: return "C"
-    if value >= 60: return "D"
-    return "E"
 
 
 def main():
@@ -309,7 +357,6 @@ def main():
                         try: value = float(value)
                         except (ValueError, TypeError): pass
                         result = converter.konversi(row.get("negara", ""), row.get("jenjang", ""), value)
-                        result["predikat"] = _predikat(result.get("nilai_konversi"))
                         result["baris_input"] = line
                     except Exception as exc:
                         result = {"baris_input": line, "negara": row.get("negara", ""),
@@ -334,7 +381,6 @@ def main():
         try: value = float(value)
         except ValueError: pass
         result = converter.konversi(args.country, args.level, value)
-        result["predikat"] = _predikat(result.get("nilai_konversi"))
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:

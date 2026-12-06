@@ -16,9 +16,41 @@ class GradeConversionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.engine = Konverter(CONFIG_DIR)
 
+    def test_every_configured_country_and_level_has_a_working_conversion(self):
+        checked = 0
+        for code, country in self.engine.negara.items():
+            for level, raw_spec in country["levels"].items():
+                spec = self.engine._level(code, level)
+                if spec.get("method") == "band":
+                    bands = spec.get("bands") or {}
+                    self.assertTrue(bands, f"{code}/{level}: band table is empty")
+                    sample = next(iter(bands))
+                else:
+                    scale = spec.get("scale") or {}
+                    lo, hi = float(scale["min"]), float(scale["max"])
+                    sample = (lo + hi) / 2
+                result = self.engine.konversi(code, level, sample)
+                self.assertIsInstance(result["nilai_konversi"], float, f"{code}/{level}")
+                self.assertTrue(__import__("math").isfinite(result["nilai_konversi"]), f"{code}/{level}")
+                checked += 1
+        self.assertGreater(checked, 0)
+
+    def test_country_engine_uses_half_up_rounding(self):
+        result = self.engine._out("XX", "TEST", 0, 2.345, "test", "test", "", "", None, {"precision": 2})
+        self.assertEqual(result["nilai_konversi"], 2.35)
+
+    def test_predicate_is_absent_without_yaml_thresholds(self):
+        self.assertIsNone(self.engine._predikat(85, {}))
+
+    def test_predicate_uses_yaml_thresholds(self):
+        spec = {"target": {"predicates": {"A": 90, "B": 80, "C": 70, "D": 60}}}
+        self.assertEqual(self.engine._predikat(85, spec), "B")
+        self.assertEqual(self.engine._predikat(65, spec), "D")
+        self.assertIsNone(self.engine._predikat(50, spec))
+
     def test_china_anchored_formula(self):
         result = self.engine.konversi("CN", "SD", 85)
-        self.assertEqual(result["nilai_konversi"], 90.62)
+        self.assertEqual(result["nilai_konversi"], 90.63)
         self.assertTrue(result["lulus"])
         self.assertEqual(result["status_metodologi"], "estimasi")
 
@@ -73,7 +105,7 @@ class GradeConversionTests(unittest.TestCase):
                 "target": {"min": 0, "max": 100, "pass": 75}
             }
         )
-        self.assertEqual(result["nilai_konversi"], 90.62)
+        self.assertEqual(result["nilai_konversi"], 90.63)
         self.assertTrue(result["lulus"])
 
     def test_manual_proportional_descending_scale(self):

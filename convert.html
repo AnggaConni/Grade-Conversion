@@ -241,33 +241,42 @@
 </head>
 <body class="app-bg min-h-screen text-slate-800 flex flex-col">
 
-    <!-- Header -->
-    <header class="text-white shadow-lg relative z-10" style="background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 55%, #4f46e5 100%);">
-        <div class="max-w-[1400px] mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div class="flex items-center gap-3">
-                <div class="bg-white p-2.5 rounded-xl shadow-md">
-                    <i class="ph ph-certificate text-dikdasmen-700 text-2xl"></i>
+    <!-- Modern application header -->
+    <header class="relative z-20 overflow-visible text-white shadow-xl shadow-blue-950/10"
+            style="background: linear-gradient(112deg, #172554 0%, #1d4ed8 52%, #4f46e5 100%);">
+        <div class="pointer-events-none absolute inset-0 opacity-20"
+             style="background-image: radial-gradient(circle at 82% 0%, rgba(255,255,255,.45), transparent 34%), radial-gradient(circle at 12% 100%, rgba(96,165,250,.5), transparent 32%);"></div>
+        <div class="relative mx-auto flex max-w-[1400px] flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div class="flex min-w-0 items-center gap-3.5">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/40 bg-white text-blue-700 shadow-lg shadow-blue-950/20">
+                    <i class="ph ph-graduation-cap text-2xl"></i>
                 </div>
-                <div>
-                    <h1 class="text-xl font-extrabold leading-tight tracking-wide">Grade Conversion</h1>
-                    <p class="text-blue-100 text-xs flex items-center gap-1.5">
-                        <i class="ph ph-sparkle"></i> Smart Document · Python Conversion Engine
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-lg font-extrabold leading-tight tracking-tight sm:text-xl">Grade Conversion</h1>
+                        <span class="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-50">2.0</span>
+                    </div>
+                    <p class="mt-1 flex items-center gap-1.5 text-xs font-medium text-blue-100">
+                        <i class="ph ph-sparkle"></i> Smart Document <span class="text-white/50">·</span> Python Conversion Engine
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-                <!-- Tombol Help -->
-                <button onclick="openHelpModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition-colors shadow-sm" title="Panduan Penggunaan">
-                    <i class="ph ph-question text-lg"></i>
-                </button>
-                
-                <div id="aiKeyPanel" class="hidden relative w-full sm:w-72">
-                    <i class="ph ph-key text-blue-200 text-lg absolute left-3 top-1/2 -translate-y-1/2"></i>
-                    <input type="password" id="apiKeyInput" placeholder="Masukkan Gemini API Key..." class="bg-white/15 border border-white/25 text-white text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:bg-white/25 focus:border-white focus:ring-2 focus:ring-white/40 w-full placeholder-blue-100/70 font-mono text-xs transition" autocomplete="off">
+            <div class="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+                <div class="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-blue-50 backdrop-blur-sm">
+                    <span class="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,.15)]"></span>
+                    Personal Workspace
+                </div>
+                <div class="flex items-center gap-2">
+                    <div id="aiKeyPanel" class="hidden relative w-full sm:w-72">
+                        <i class="ph ph-key text-blue-100 text-lg absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="apiKeyInput" placeholder="Masukkan Gemini API Key..." class="w-full rounded-xl border border-white/25 bg-white/10 py-2 pl-9 pr-3 font-mono text-xs text-white placeholder-blue-100/70 transition focus:border-white focus:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/30" autocomplete="off">
+                    </div>
+                    <button onclick="openHelpModal()" class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white shadow-sm transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50" title="Panduan Penggunaan" aria-label="Panduan Penggunaan">
+                        <i class="ph ph-question text-xl"></i>
+                    </button>
                 </div>
             </div>
-
         </div>
     </header>
 
