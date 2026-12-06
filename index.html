@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Instrumen Digital Konversi Nilai | Kemendikdasmen</title>
+    <title>Grade Conversion | Personal Academic Tool</title>
 
     <!-- Python runtime for deterministic conversion in the browser -->
     <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
@@ -249,7 +249,7 @@
                     <i class="ph ph-certificate text-dikdasmen-700 text-2xl"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl font-extrabold leading-tight tracking-wide">E-Layanan Konversi Penilaian</h1>
+                    <h1 class="text-xl font-extrabold leading-tight tracking-wide">Grade Conversion</h1>
                     <p class="text-blue-100 text-xs flex items-center gap-1.5">
                         <i class="ph ph-sparkle"></i> Smart Document · Python Conversion Engine
                     </p>
@@ -381,7 +381,7 @@
                 <div class="flex flex-wrap items-center justify-center gap-2 mt-5 text-xs">
                     <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-globe-hemisphere-west text-blue-500"></i> 16 Negara Referensi</span>
                     <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-scales text-indigo-500"></i> Skala 0–100</span>
-                    <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-shield-check text-emerald-500"></i> Format Resmi</span>
+                    <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-shield-check text-emerald-500"></i> Perlu Verifikasi</span>
                 </div>
             </div>
 
@@ -473,7 +473,7 @@
                     </ol>
                     <div class="bg-blue-50 text-blue-800 p-3.5 rounded-xl border border-blue-100 flex gap-3 items-start">
                         <i class="ph ph-shield-check text-xl mt-0.5"></i>
-                        <p class="text-xs leading-relaxed"><strong>Data Anda Aman:</strong> Kunci API tidak disimpan di server manapun. Sistem hanya menyimpannya secara lokal di browser Anda <em>(Local Storage)</em> agar Anda tidak perlu memasukkannya berulang kali.</p>
+                        <p class="text-xs leading-relaxed"><strong>Privasi:</strong> API Key hanya digunakan selama sesi browser dan tidak disimpan oleh aplikasi. Dokumen Smart Document dikirim ke Google Gemini untuk ekstraksi. Jangan unggah dokumen sensitif tanpa izin.</p>
                     </div>
                 </section>
 
@@ -482,14 +482,14 @@
                 <!-- Bagian 2: Logika Kerja AI -->
                 <section>
                     <h3 class="text-base font-extrabold text-slate-800 mb-2 flex items-center gap-2">
-                        <i class="ph ph-brain text-purple-500"></i> 2. Bagaimana AI Mengkonversi Nilai?
+                        <i class="ph ph-brain text-purple-500"></i> 2. Bagaimana proses ekstraksi dan konversi?
                     </h3>
-                    <p class="mb-4">Model AI bekerja selayaknya Tim Evaluator Manusia dengan melakukan 4 tahapan berurutan saat Anda menekan tombol "Generasi Dokumen":</p>
+                    <p class="mb-4">Gemini hanya mengekstrak informasi dari dokumen. Semua perhitungan nilai dilakukan oleh Python berdasarkan konfigurasi atau aturan manual.</p>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-blue-300 transition-colors">
                             <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><i class="ph ph-scan text-blue-500 text-lg"></i> Pemindaian OCR</h4>
-                            <p class="text-xs text-slate-500">AI mengekstraksi data visual dari ijazah/transkrip secara cerdas. AI bisa mendeteksi nama siswa, sekolah asal, dan membaca tabel mata pelajaran meskipun formatnya berantakan.</p>
+                            <p class="text-xs text-slate-500">AI mengekstraksi data visual dari ijazah/transkrip secara cerdas. Hasil OCR dapat keliru; periksa kembali semua nama dan angka sebelum melanjutkan.</p>
                         </div>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
                             <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><i class="ph ph-globe-hemisphere-west text-indigo-500 text-lg"></i> Deteksi Kurikulum</h4>
@@ -497,11 +497,11 @@
                         </div>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-emerald-300 transition-colors">
                             <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><i class="ph ph-arrows-left-right text-emerald-500 text-lg"></i> Konversi & Translasi</h4>
-                            <p class="text-xs text-slate-500">Nomenklatur asing diterjemahkan ke standar Indonesia <em>(Math &rarr; Matematika)</em>. Nilai asli disetarakan menggunakan perhitungan proporsional ke rentang nilai <strong>0 hingga 100</strong>.</p>
+                            <p class="text-xs text-slate-500">AI mengekstrak mata pelajaran dan nilai asli. Python menerapkan metode konversi dari konfigurasi negara/jenjang atau aturan manual.</p>
                         </div>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 hover:border-amber-300 transition-colors">
-                            <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><i class="ph ph-file-doc text-amber-500 text-lg"></i> Validasi Resmi</h4>
-                            <p class="text-xs text-slate-500">AI secara otomatis memberikan predikat nilai (Sangat Baik / Baik / Cukup) dan menyusun 1 paragraf narasi evaluasi resmi yang siap cetak untuk Surat Keterangan.</p>
+                            <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><i class="ph ph-file-doc text-amber-500 text-lg"></i> Pemeriksaan Hasil</h4>
+                            <p class="text-xs text-slate-500">Hasil perhitungan Python ditampilkan bersama metode dan status metodologi. Periksa data dan sumber aturan sebelum digunakan.</p>
                         </div>
                     </div>
                 </section>
@@ -554,6 +554,12 @@
             setTimeout(() => { toast.style.transform = 'translateY(20px)'; toast.style.opacity = '0'; }, 4000);
         }
 
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
         function updateFileUI() {
             elements.queueCount.textContent = `${state.files.length}/${state.maxFiles}`;
             if (state.files.length === 0) {
@@ -569,12 +575,13 @@
                 const div = document.createElement('div');
                 div.className = 'file-item flex items-center gap-3 p-2 bg-white border border-slate-200 rounded-xl shadow-sm hover:border-blue-300 transition';
                 const nameDisplay = file.isPdfPage ? `${file.name} (Hal ${file.pageNum})` : file.name;
+                const safeName = escapeHTML(nameDisplay);
                 div.innerHTML = `
                     <div class="h-10 w-10 bg-slate-100 rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-slate-200">
                         <img src="${file.dataUrl}" class="w-full h-full object-cover" alt="thumb" />
                     </div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-slate-700 truncate" title="${nameDisplay}">${nameDisplay}</p>
+                        <p class="text-xs font-semibold text-slate-700 truncate" title="${safeName}">${safeName}</p>
                         <p class="text-[10px] text-slate-500">${Math.round(file.dataUrl.length / 1024)} KB</p>
                     </div>
                     <button onclick="removeFile('${file.id}')" class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
@@ -885,10 +892,10 @@
                         tbodyHtml += `
                             <tr>
                                 <td style="border: 1px solid black; padding: 6px; text-align: center;">${idx + 1}</td>
-                                <td style="border: 1px solid black; padding: 6px;">${subj.mata_pelajaran || '-'}</td>
-                                <td style="border: 1px solid black; padding: 6px; text-align: center;">${subj.nilai_asli || '-'}</td>
-                                <td style="border: 1px solid black; padding: 6px; text-align: center; font-weight: bold;">${subj.nilai_konversi_100 || '-'}</td>
-                                <td style="border: 1px solid black; padding: 6px; text-align: center;">${subj.predikat || '-'}</td>
+                                <td style="border: 1px solid black; padding: 6px;">${escapeHTML(subj.mata_pelajaran || '-')}</td>
+                                <td style="border: 1px solid black; padding: 6px; text-align: center;">${escapeHTML(subj.nilai_asli || '-')}</td>
+                                <td style="border: 1px solid black; padding: 6px; text-align: center; font-weight: bold;">${escapeHTML(subj.nilai_konversi_100 ?? '-')}</td>
+                                <td style="border: 1px solid black; padding: 6px; text-align: center;">${escapeHTML(subj.predikat || '-')}</td>
                             </tr>`;
                     });
                 }
@@ -901,10 +908,10 @@
                         <div style="border-bottom: 3px solid black; padding-bottom: 12px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; text-align: center; gap: 20px;">
                             <img src="https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg" style="width: 70px; height: 70px; object-fit: contain;" alt="Logo Kemendikbud">
                             <div>
-                                <h2 style="font-size: 16pt; font-weight: bold; margin: 0; text-transform: uppercase; line-height: 1.2;">Kementerian Pendidikan Dasar dan Menengah</h2>
+                                <h2 style="font-size: 16pt; font-weight: bold; margin: 0; text-transform: uppercase; line-height: 1.2;">Laporan Konversi Nilai Akademik</h2>
                                 <h3 style="font-size: 14pt; font-weight: bold; margin: 0; text-transform: uppercase; line-height: 1.2;">Republik Indonesia</h3>
                                 <p style="font-size: 10pt; margin: 4px 0 0 0;">Jalan Jenderal Sudirman, Senayan, Jakarta 10270</p>
-                                <p style="font-size: 10pt; margin: 0;">Laman: www.kemdikbud.go.id</p>
+                                <p style="font-size: 10pt; margin: 0;">Laman: Alat bantu personal — bukan dokumen resmi pemerintah</p>
                             </div>
                             <div style="width: 70px;"></div>
                         </div>
@@ -915,14 +922,14 @@
                         </div>
 
                         <div style="font-size: 11pt; margin-bottom: 16px; text-align: justify; line-height: 1.5;">
-                            <p>Berdasarkan hasil analisis dan evaluasi transkrip akademik yang dikeluarkan oleh institusi pendidikan luar negeri, Tim Evaluator Kementerian Pendidikan Dasar dan Menengah menerbitkan keterangan penyetaraan dan konversi nilai untuk peserta didik berikut:</p>
+                            <p>Berdasarkan hasil analisis dan evaluasi transkrip akademik yang dikeluarkan oleh institusi pendidikan luar negeri, Laporan ini merangkum hasil perhitungan alat bantu berdasarkan data dan aturan yang dipilih pengguna:</p>
                         </div>
 
                         <table style="width: 100%; font-size: 11pt; margin-bottom: 24px; border: none;">
-                            <tr><td style="width: 30%; padding: 4px 0; font-weight: bold;">Nama Peserta Didik</td><td style="width: 2%; padding: 4px 0;">:</td><td style="width: 68%; padding: 4px 0;">${nama}</td></tr>
-                            <tr><td style="padding: 4px 0; font-weight: bold;">Sekolah Asal</td><td style="padding: 4px 0;">:</td><td style="padding: 4px 0;">${sekolah}</td></tr>
-                            <tr><td style="padding: 4px 0; font-weight: bold;">Negara</td><td style="padding: 4px 0;">:</td><td style="padding: 4px 0;">${negara}</td></tr>
-                            <tr><td style="padding: 4px 0; font-weight: bold;">Sistem Penilaian Asal</td><td style="padding: 4px 0;">:</td><td style="padding: 4px 0;">${sistem}</td></tr>
+                            <tr><td style="width: 30%; padding: 4px 0; font-weight: bold;">Nama Peserta Didik</td><td style="width: 2%; padding: 4px 0;">:</td><td style="width: 68%; padding: 4px 0;">${escapeHTML(nama)}</td></tr>
+                            <tr><td style="padding: 4px 0; font-weight: bold;">Sekolah Asal</td><td style="padding: 4px 0;">:</td><td style="padding: 4px 0;">${escapeHTML(sekolah)}</td></tr>
+                            <tr><td style="padding: 4px 0; font-weight: bold;">Negara</td><td style="padding: 4px 0;">:</td><td style="padding: 4px 0;">${escapeHTML(negara)}</td></tr>
+                            <tr><td style="padding: 4px 0; font-weight: bold;">Sistem Penilaian Asal</td><td style="padding: 4px 0;">:</td><td style="padding: 4px 0;">${escapeHTML(sistem)}</td></tr>
                         </table>
 
                         <div style="font-size: 11pt; margin-bottom: 8px; font-weight: bold;">Tabel Konversi Penilaian (Standar 0-100):</div>
@@ -941,20 +948,20 @@
 
                         <div style="font-size: 11pt; margin-bottom: 8px; font-weight: bold;">Catatan Evaluasi Akademik:</div>
                         <div style="font-size: 11pt; text-align: justify; line-height: 1.6; margin-bottom: 40px; padding: 12px; border: 1px solid #ccc; background-color: #fafafa;">
-                            ${res.narasi_laporan || "-"}
+                            ${escapeHTML(res.narasi_laporan || '-')}
                         </div>
 
                         <div style="display: flex; justify-content: flex-end; font-size: 11pt;">
                             <div style="text-align: center; width: 250px;">
                                 <p style="margin: 0 0 4px 0;">Jakarta, ${currentDateStr}</p>
-                                <p style="margin: 0 0 70px 0;">Tim Evaluasi Akademik,</p>
+                                <p style="margin: 0 0 70px 0;">Pengguna / Pemeriksa,</p>
                                 <p style="margin: 0; font-weight: bold; text-decoration: underline;">( ......................................... )</p>
-                                <p style="margin: 4px 0 0 0;">NIP. .................................</p>
+                                <p style="margin: 4px 0 0 0;">Catatan: verifikasi sumber dan metodologi.</p>
                             </div>
                         </div>
 
                         <div style="position: absolute; bottom: 20mm; left: 20mm; font-size: 8pt; color: #64748b; font-family: sans-serif;">
-                            *Dokumen ini dihasilkan melalui Instrumen Konversi Otomatis (AI) E-Layanan Kemendikdasmen. <br>
+                            *Laporan ini dibuat oleh alat bantu konversi nilai personal, bukan dokumen resmi atau keputusan penyetaraan pemerintah. <br>
                             Wajib dilakukan verifikasi akhir oleh pejabat berwenang.
                         </div>
                     </div>
