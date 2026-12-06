@@ -85,8 +85,8 @@ def _interpolate(x: float, points: list[tuple[float,float]], extrapolate: bool=F
 
 def convert(value: Any, rule: dict) -> dict:
     if not isinstance(rule, dict): raise ManualRuleError("Aturan konversi tidak valid.")
-    a = _number(value, "Nilai asal")
     kind = str(rule.get("kind", "linear"))
+    a = None if kind == "table" else _number(value, "Nilai asal")
     source = str(rule.get("source") or "Aturan manual pengguna")
     precision = int(rule.get("precision", 2))
     if not 0 <= precision <= 8: raise ManualRuleError("Presisi harus 0–8 desimal.")
