@@ -7,6 +7,7 @@ allow-list; eval/exec and arbitrary Python are never used.
 from __future__ import annotations
 import ast
 import math
+import re
 from typing import Any
 
 class ManualRuleError(ValueError):
@@ -66,7 +67,7 @@ def _expr(node: ast.AST, vars: dict[str, float]) -> float:
 def evaluate_formula(formula: str, variables: dict[str, float]) -> float:
     if not isinstance(formula, str) or len(formula) > 300:
         raise ManualRuleError("Rumus kosong atau terlalu panjang (maksimum 300 karakter).")
-    try: tree = ast.parse(formula.replace("^", "**"), mode="eval")
+    try: safe_formula = re.sub(r"\\bpass\\b", "pass_mark", formula.replace("^", "**"))\n    tree = ast.parse(safe_formula, mode="eval")
     except SyntaxError: raise ManualRuleError("Sintaks rumus tidak valid.") from None
     if sum(1 for _ in ast.walk(tree)) > 80: raise ManualRuleError("Rumus terlalu kompleks.")
     return _expr(tree, variables)
@@ -118,7 +119,7 @@ def convert(value: Any, rule: dict) -> dict:
             formula = "Interpolasi linear antar titik acuan"
         else:
             variables.update({"min":smin,"max":smax,"target_min":tmin,"target_max":tmax,
-                              "pass":_number(s.get("pass",smin),"Batas lulus")})
+                              "pass_mark":_number(s.get("pass",smin),"Batas lulus")})
             result = evaluate_formula(rule.get("formula",""),variables)
             formula = "T = " + rule["formula"]
     elif kind in ("multipoint","piecewise"):
