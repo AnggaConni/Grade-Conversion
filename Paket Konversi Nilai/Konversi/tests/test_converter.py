@@ -43,9 +43,10 @@ class GradeConversionTests(unittest.TestCase):
         self.assertIsNone(self.engine._predikat(85, {}))
 
     def test_predicate_uses_yaml_thresholds(self):
-        spec = {"target": {"predicates": {"A": 90, "B": 80, "C": 70}}}
+        spec = {"target": {"predicates": {"A": 90, "B": 80, "C": 70, "D": 60}}}
         self.assertEqual(self.engine._predikat(85, spec), "B")
-        self.assertEqual(self.engine._predikat(65, spec), "C")
+        self.assertEqual(self.engine._predikat(65, spec), "D")
+        self.assertIsNone(self.engine._predikat(50, spec))
 
     def test_china_anchored_formula(self):
         result = self.engine.konversi("CN", "SD", 85)
