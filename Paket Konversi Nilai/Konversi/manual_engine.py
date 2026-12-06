@@ -105,7 +105,7 @@ def convert(value: Any, rule: dict) -> dict:
         if key not in table: raise ManualRuleError(f"Nilai '{value}' tidak ditemukan di tabel.")
         result = _number(table[key], "Nilai target")
         formula = f"Tabel: {key} → {result}"
-    elif kind in ("linear", "anchored", "formula"):
+    elif kind in ("linear", "formula"):
         s = rule.get("source_scale") or {}; t = rule.get("target_scale") or {}
         smin = _number(s.get("min"), "Sumber minimum"); smax = _number(s.get("max"), "Sumber maksimum")
         tmin = _number(t.get("min",0), "Target minimum"); tmax = _number(t.get("max",100), "Target maksimum")
