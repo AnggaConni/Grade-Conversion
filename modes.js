@@ -64,6 +64,13 @@
 
             pyodide.FS.mkdirTree("/home/pyodide/grade_engine/configs");
             pyodide.FS.writeFile("/home/pyodide/grade_engine/converter.py", converterSource);
+
+            // Independent manual rule engine: UI edits never require editing converter.py.
+            const manualEngineUrl = new URL("./" + folder + "/manual_engine.py", location.href);
+            const manualEngineResponse = await fetch(manualEngineUrl);
+            if (!manualEngineResponse.ok) throw new Error("File manual_engine.py tidak dapat dimuat.");
+            pyodide.FS.writeFile("/home/pyodide/grade_engine/manual_engine.py", await manualEngineResponse.text());
+
             let loadedConfigs = 0;
             for (const country of COUNTRY_CONFIGS) {
                 const configUrl = new URL("./" + folder + "/configs/" + country + ".yaml", location.href);
@@ -81,7 +88,30 @@ sys.path.insert(0, "/home/pyodide/grade_engine")
 import converter as grade_conversion
 grade_engine = grade_conversion.Konverter("/home/pyodide/grade_engine/configs")
 `);
-            note("Python siap. " + loadedConfigs + " konfigurasi negara berhasil dimuat.");
+            await pyodide.runPythonAsync(`
+import sys, json
+sys.path.insert(0, "/home/pyodide/grade_engine")
+import manual_engine
+def _manual_convert_json(payload):
+    p = json.loads(payload)
+    return json.dumps(manual_engine.convert(p["value"], p["rule"]), ensure_ascii=False)
+def _manual_preview_json(payload):
+    p = json.loads(payload)
+    return json.dumps(manual_engine.preview(p["rule"], p["samples"]), ensure_ascii=False)
+`);
+            window.gradeConversionAPI = {
+                convertManual: async (value, rule) => {
+                    await initPython();
+                    pyodide.globals.set("manual_payload", JSON.stringify({value, rule}));
+                    return JSON.parse(await pyodide.runPythonAsync("_manual_convert_json(manual_payload)"));
+                },
+                previewManual: async (rule, samples) => {
+                    await initPython();
+                    pyodide.globals.set("manual_payload", JSON.stringify({rule, samples}));
+                    return JSON.parse(await pyodide.runPythonAsync("_manual_preview_json(manual_payload)"));
+                }
+            };
+            note("Python siap. " + loadedConfigs + " konfigurasi negara berhasil dimuat; Manual Rule Engine siap.");
             return pyodide;
         })().catch(error => {
             pyodidePromise = null;
