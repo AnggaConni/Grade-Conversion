@@ -199,6 +199,7 @@ json.dumps(converted, ensure_ascii=False)
     }
 
     function showConverted(students) {
+        const legacy = {
             hasil_konversi: students.map(student => ({
                 informasi_siswa: {
                     nama: student.name || "-",
