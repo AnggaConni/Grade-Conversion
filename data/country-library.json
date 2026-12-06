@@ -1,0 +1,156 @@
+{
+  "updated": "2026-12-07",
+  "count": 12,
+  "countries": [
+    {
+      "code": "AU",
+      "name": "Australia",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "method": "band",
+      "status": "estimasi",
+      "source": "ACARA",
+      "description": "Skala band A–E; SMP dan SMA mewarisi konfigurasi SD."
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "World Population Review; Wikipedia Grading Systems",
+      "description": "Skala numerik 0–100 dengan pass mark 60."
+    },
+    {
+      "code": "DE",
+      "name": "Jerman",
+      "levels": [
+        "SMA",
+        "PT"
+      ],
+      "method": "german_to",
+      "status": "estimasi",
+      "source": "KMK",
+      "description": "Skala menurun; SMA 1–6 dan perguruan tinggi 1–5."
+    },
+    {
+      "code": "FR",
+      "name": "Prancis",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "Wikipedia",
+      "description": "Skala 0–20; SMA mewarisi konfigurasi SMP."
+    },
+    {
+      "code": "GB",
+      "name": "Inggris",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "method": "band",
+      "status": "estimasi",
+      "source": "Ofqual; UCAS",
+      "description": "Band A* sampai E; SMA mewarisi konfigurasi SMP."
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "CBSE; Wikipedia",
+      "description": "Skala 0–100 dengan pass mark 33."
+    },
+    {
+      "code": "JP",
+      "name": "Jepang",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "Wikipedia; World Population Review",
+      "description": "Skala 1–5; SMP dan SMA mewarisi konfigurasi SD."
+    },
+    {
+      "code": "KR",
+      "name": "Korea Selatan",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "method": "band",
+      "status": "estimasi",
+      "source": "Wikipedia; EM Studio",
+      "description": "Band peringkat 1–9; SMA mewarisi konfigurasi SMP."
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "Kementerian Pendidikan Malaysia",
+      "description": "Skala 0–100 dengan pass mark 40."
+    },
+    {
+      "code": "NL",
+      "name": "Belanda",
+      "levels": [
+        "SMA",
+        "PT"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "Nuffic; Wikipedia",
+      "description": "Skala 1–10; PT mewarisi konfigurasi SMA."
+    },
+    {
+      "code": "SA",
+      "name": "Arab Saudi",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "World Population Review",
+      "description": "Skala 0–100 dengan pass mark 50."
+    },
+    {
+      "code": "US",
+      "name": "Amerika Serikat",
+      "levels": [
+        "SMP",
+        "SMA",
+        "PT"
+      ],
+      "method": "anchored",
+      "status": "estimasi",
+      "source": "College Board; Wikipedia",
+      "description": "Skala GPA 0–4; SMA dan PT mewarisi konfigurasi SMP."
+    }
+  ]
+}
