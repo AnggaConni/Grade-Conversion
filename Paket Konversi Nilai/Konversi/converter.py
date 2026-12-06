@@ -192,7 +192,14 @@ class Konverter:
             raise ConversionError("Spesifikasi konversi manual tidak valid.")
         method = str(spec.get("method", "")).lower()
         source = str(spec.get("source") or "Aturan manual dari pengguna")
-        precision = int(spec.get("precision", 2))
+        raw_precision = spec.get("precision", 2)
+        try:
+            if isinstance(raw_precision, bool): raise ValueError
+            precision = int(raw_precision)
+            if not isinstance(raw_precision, int) and str(raw_precision).strip() not in (str(precision), f"{precision}.0"):
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            raise ConversionError("Presisi harus berupa bilangan bulat 0–6.") from None
         if precision < 0 or precision > 6:
             raise ConversionError("Presisi harus antara 0 dan 6.")
         original = nilai
@@ -233,6 +240,10 @@ class Konverter:
                 source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
                 target_pass = self._number(target.get("pass"), "Batas lulus target")
                 direction = scale.get("direction", "asc")
+                if not minimum <= source_pass < maximum:
+                    raise ConversionError("Batas lulus sumber harus berada dalam rentang sumber dan di bawah maksimum.")
+                if not target_min <= target_pass < target_max:
+                    raise ConversionError("Batas lulus target harus berada dalam rentang target dan di bawah maksimum.")
                 if direction == "asc":
                     denominator = maximum - source_pass
                     if denominator <= 0:
