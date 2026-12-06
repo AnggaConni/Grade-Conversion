@@ -1,128 +1,268 @@
 #!/usr/bin/env python3
-"""Mesin Konversi Nilai Akademik Antarnegara.
-Membaca konfigurasi YAML per negara dan menjalankan konversi otomatis.
-Contoh: python converter.py --country CN --level SD --value 85
+"""Deterministic grade conversion engine.
+
+AI/document parsers should provide structured source grades; this module alone
+calculates equivalencies. Country methodologies remain configuration-driven.
 """
-import argparse, csv, glob, json, os, sys
+from __future__ import annotations
+
+import argparse
+import csv
+import glob
+import json
+import math
+import os
+import sys
+from typing import Any
+
 try:
     import yaml
 except ImportError:
     sys.exit("PyYAML belum terpasang. Jalankan: pip install pyyaml")
 
+
+class ConversionError(ValueError):
+    """Raised when a grade or country methodology cannot be converted safely."""
+
+
 class Konverter:
-    def __init__(self, config_dir="configs"):
+    def __init__(self, config_dir: str = "configs"):
         self.config_dir = config_dir
-        self.negara = {}
+        self.negara: dict[str, dict[str, Any]] = {}
         self._muat()
 
-    def _muat(self):
-        for path in glob.glob(os.path.join(self.config_dir, "*.yaml")):
+    def _muat(self) -> None:
+        paths = sorted(glob.glob(os.path.join(self.config_dir, "*.yaml")))
+        if not paths:
+            raise ConversionError(f"Tidak ada konfigurasi YAML di: {self.config_dir}")
+        for path in paths:
             with open(path, encoding="utf-8") as f:
-                cfg = yaml.safe_load(f)
-            self.negara[cfg["country"]] = cfg
+                cfg = yaml.safe_load(f) or {}
+            code = cfg.get("country")
+            if not code or code in self.negara:
+                raise ConversionError(f"Kode negara kosong atau duplikat pada {path}")
+            if not isinstance(cfg.get("levels"), dict):
+                raise ConversionError(f"Konfigurasi levels tidak valid pada {path}")
+            self.negara[code] = cfg
 
-    def _level(self, code, level):
+    def _level(self, code: str, level: str) -> dict[str, Any]:
         if code not in self.negara:
-            raise KeyError(f"Negara {code} tidak ditemukan.")
+            raise ConversionError(f"Negara {code} tidak ditemukan.")
         levels = self.negara[code]["levels"]
         if level not in levels:
-            raise KeyError(f"Jenjang {level} tidak tersedia untuk {code}.")
-        spec = levels[level]
-        if "extends" in spec:
-            base = dict(levels[spec["extends"]])
-            base.update({k: v for k, v in spec.items() if k != "extends"})
-            return base
-        return spec
+            raise ConversionError(f"Jenjang {level} tidak tersedia untuk {code}.")
+        return self._resolve_level(levels, level, set())
 
-    def konversi(self, code, level, nilai):
-        spec = self._level(code, level)
-        metode = spec["method"]; skala = spec["scale"]
-        status = spec.get("status", "estimasi"); sumber = spec.get("source", "")
-
-        if metode == "anchored":
-            s_max, s_pass = skala["max"], skala["pass"]
-            t = spec["target"]
-            hasil = t["pass"] + (nilai - s_pass) / (s_max - s_pass) * (t["max"] - t["pass"])
-            rumus = f"T = {t['pass']} + (A-{s_pass})/({s_max}-{s_pass})*({t['max']}-{t['pass']})"
-        elif metode == "proportional":
-            s_min, s_max = skala["min"], skala["max"]; t = spec["target"]
-            hasil = t["min"] + (nilai - s_min) / (s_max - s_min) * (t["max"] - t["min"])
-            rumus = f"T = ({nilai}-{s_min})/({s_max}-{s_min})*({t['max']}-{t['min']})+{t['min']}"
-        elif metode == "bavarian":
-            nmax, nmin = skala["max"], skala["pass"]
-            hasil = 1 + 3 * (nmax - nilai) / (nmax - nmin)
-            rumus = f"German = 1 + 3*({nmax}-{nilai})/({nmax}-{nmin})"
-            return self._out(code, level, nilai, hasil, "skala Jerman 1-4", hasil <= 4.0, metode, status, sumber, rumus)
-        elif metode == "german_to":
-            t = spec["target"]
-            hasil = t["max"] - (nilai - 1) / 3 * (t["max"] - t["pass"])
-            rumus = f"T = {t['max']} - (German-1)/3*({t['max']}-{t['pass']})"
-        elif metode == "band":
-            bands = spec.get("bands", {}); kunci = self._cocok_band(nilai, bands)
-            if kunci is None:
-                return {"negara": code, "jenjang": level, "nilai_asli": nilai, "nilai_konversi": None,
-                        "lulus": False, "metode": metode, "status": status, "sumber": sumber,
-                        "catatan": "Nilai di luar band yang dikenal."}
-            hasil = bands[kunci]; fail = set(spec.get("fail_bands", ["U", "F"]))
-            return self._out(code, level, nilai, hasil, "skala 0-100", str(kunci).upper() not in fail,
-                             metode, status, sumber, f"Band {kunci} -> {hasil}")
-        else:
-            raise ValueError(f"Metode tidak dikenal: {metode}")
-
-        lulus = nilai >= skala["pass"] if skala.get("direction") == "asc" else nilai <= skala["pass"]
-        return self._out(code, level, nilai, hasil, "skala 0-100", lulus, metode, status, sumber, rumus)
+    def _resolve_level(self, levels: dict, level: str, seen: set[str]) -> dict:
+        if level in seen:
+            raise ConversionError(f"Siklus pewarisan konfigurasi terdeteksi pada {level}")
+        spec = dict(levels[level])
+        parent = spec.pop("extends", None)
+        if not parent:
+            return spec
+        if parent not in levels:
+            raise ConversionError(f"Konfigurasi induk {parent} tidak ditemukan")
+        base = self._resolve_level(levels, parent, seen | {level})
+        base.update(spec)
+        return base
 
     @staticmethod
-    def _out(code, level, nilai, hasil, satuan, lulus, metode, status, sumber, rumus):
-        return {"negara": code, "jenjang": level, "nilai_asli": nilai,
-                "nilai_konversi": round(hasil, 2), "satuan": satuan, "lulus": lulus,
-                "metode": metode, "status": status, "sumber": sumber, "rumus": rumus}
-
-    @staticmethod
-    def _cocok_band(nilai, bands):
-        if nilai in bands: return nilai
+    def _number(value: Any, label: str) -> float:
+        if isinstance(value, bool):
+            raise ConversionError(f"{label} harus berupa angka.")
         try:
-            if str(int(nilai)) in bands: return str(int(nilai))
-        except (ValueError, TypeError):
+            number = float(value)
+        except (TypeError, ValueError):
+            raise ConversionError(f"{label} harus berupa angka.") from None
+        if not math.isfinite(number):
+            raise ConversionError(f"{label} harus berupa angka finite.")
+        return number
+
+    def konversi(self, code: str, level: str, nilai: Any) -> dict[str, Any]:
+        spec = self._level(code, level)
+        method = spec.get("method")
+        scale = spec.get("scale") or {}
+        status = spec.get("status", "estimasi")
+        source = spec.get("source", "")
+        original = nilai
+
+        if method == "band":
+            bands = spec.get("bands") or {}
+            key = self._cocok_band(nilai, bands)
+            if key is None:
+                raise ConversionError(f"Nilai '{nilai}' tidak cocok dengan band {list(bands)}")
+            result = self._number(bands[key], "Nilai hasil band")
+            key_text = str(key).strip().upper()
+            fail = {str(x).strip().upper() for x in spec.get("fail_bands", [])}
+            pass_bands = {str(x).strip().upper() for x in spec.get("pass_bands", [])}
+            passed = False if key_text in fail else True if key_text in pass_bands else None
+            return self._out(code, level, original, result, method, status, source,
+                             f"Band {key} -> {result}", passed, spec)
+
+        value = self._number(nilai, "Nilai asli")
+        minimum = self._number(scale.get("min"), "Skala minimum")
+        maximum = self._number(scale.get("max"), "Skala maksimum")
+        if maximum <= minimum:
+            raise ConversionError("Skala maksimum harus lebih besar dari minimum.")
+        if value < minimum or value > maximum:
+            raise ConversionError(f"Nilai {value:g} di luar rentang {minimum:g}–{maximum:g}.")
+
+        direction = scale.get("direction", "asc")
+        passed: bool | None = None
+        if "pass" in scale:
+            threshold = self._number(scale["pass"], "Ambang kelulusan")
+            passed = value >= threshold if direction == "asc" else value <= threshold
+
+        if method == "anchored":
+            source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
+            target = spec["target"]
+            target_pass = self._number(target["pass"], "Batas lulus target")
+            target_max = self._number(target["max"], "Nilai maksimum target")
+            if direction == "asc":
+                denominator = maximum - source_pass
+                if denominator <= 0:
+                    raise ConversionError("Batas lulus harus lebih rendah dari maksimum.")
+                result = target_pass + (value - source_pass) / denominator * (target_max - target_pass)
+                formula = f"T = {target_pass:g} + (A-{source_pass:g})/({maximum:g}-{source_pass:g})*({target_max:g}-{target_pass:g})"
+            else:
+                denominator = source_pass - minimum
+                if denominator <= 0:
+                    raise ConversionError("Batas lulus harus lebih tinggi dari minimum pada skala descending.")
+                result = target_pass + (source_pass - value) / denominator * (target_max - target_pass)
+                formula = f"T = {target_pass:g} + ({source_pass:g}-A)/({source_pass:g}-{minimum:g})*({target_max:g}-{target_pass:g})"
+
+        elif method == "proportional":
+            target = spec["target"]
+            target_min = self._number(target["min"], "Target minimum")
+            target_max = self._number(target["max"], "Target maksimum")
+            result = target_min + (value - minimum) / (maximum - minimum) * (target_max - target_min)
+            formula = f"T = {target_min:g} + (A-{minimum:g})/({maximum:g}-{minimum:g})*({target_max:g}-{target_min:g})"
+
+        elif method == "german_to":
+            target = spec["target"]
+            target_max = self._number(target["max"], "Target maksimum")
+            target_pass = self._number(target["pass"], "Target batas lulus")
+            source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
+            if direction != "desc" or source_pass <= minimum:
+                raise ConversionError("german_to memerlukan skala descending dan batas lulus di atas minimum.")
+            result = target_max - (value - minimum) / (source_pass - minimum) * (target_max - target_pass)
+            formula = f"T = {target_max:g} - (A-{minimum:g})/({source_pass:g}-{minimum:g})*({target_max:g}-{target_pass:g})"
+
+        elif method == "bavarian":
+            source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
+            if direction != "asc" or maximum <= source_pass:
+                raise ConversionError("bavarian memerlukan skala ascending dengan maksimum di atas batas lulus.")
+            result = 1 + 3 * (maximum - value) / (maximum - source_pass)
+            formula = f"German = 1 + 3*({maximum:g}-A)/({maximum:g}-{source_pass:g})"
+            return self._out(code, level, original, result, method, status, source,
+                             formula, value >= source_pass, spec, "skala Jerman 1-4")
+        else:
+            raise ConversionError(f"Metode tidak dikenal: {method}")
+
+        return self._out(code, level, original, result, method, status, source,
+                         formula, passed, spec)
+
+    def _out(self, code, level, original, result, method, status, source,
+             formula, passed, spec, unit="skala 0-100"):
+        precision = int(spec.get("precision", 2))
+        return {
+            "negara": code,
+            "jenjang": level,
+            "nilai_asli": original,
+            "nilai_konversi": round(result, precision),
+            "satuan": unit,
+            "lulus": passed,
+            "status_kelulusan": "lulus" if passed is True else "tidak_lulus" if passed is False else "tidak_ditetapkan",
+            "metode": method,
+            "status_metodologi": status,
+            "sumber": source,
+            "rumus": formula,
+            "versi_metodologi": spec.get("version", "1.0"),
+        }
+
+    @staticmethod
+    def _cocok_band(value: Any, bands: dict) -> Any:
+        if value in bands:
+            return value
+        text = str(value).strip().upper()
+        for key in bands:
+            if str(key).strip().upper() == text:
+                return key
+        try:
+            numeric = float(value)
+            if numeric.is_integer():
+                normalized = str(int(numeric))
+                for key in bands:
+                    if str(key).strip() == normalized:
+                        return key
+        except (TypeError, ValueError):
             pass
-        if isinstance(nilai, str):
-            for k in bands:
-                if str(k).strip().upper() == nilai.strip().upper(): return k
         return None
 
-def _predikat(n):
-    if n is None: return "-"
-    if n >= 90: return "A"
-    if n >= 80: return "B"
-    if n >= 70: return "C"
-    if n >= 60: return "D"
+
+def _predikat(value):
+    if value is None:
+        return "-"
+    value = float(value)
+    if value >= 90: return "A"
+    if value >= 80: return "B"
+    if value >= 70: return "C"
+    if value >= 60: return "D"
     return "E"
 
+
 def main():
-    ap = argparse.ArgumentParser(description="Konversi Nilai Akademik Antarnegara")
-    ap.add_argument("--country"); ap.add_argument("--level"); ap.add_argument("--value")
-    ap.add_argument("--config", default="configs"); ap.add_argument("--batch"); ap.add_argument("--out")
-    args = ap.parse_args(); k = Konverter(args.config)
-    if args.batch:
-        rows = []
-        with open(args.batch, newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                v = r["nilai"]
-                try: v = float(v)
-                except (ValueError, TypeError): pass
-                h = k.konversi(r["negara"], r["jenjang"], v)
-                h["predikat"] = _predikat(h.get("nilai_konversi")); rows.append(h)
-        fields = ["negara","jenjang","nilai_asli","nilai_konversi","predikat","lulus","metode","status","sumber","rumus"]
-        with open(args.out or "hasil.csv","w",newline="",encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
-        print(f"Selesai. {len(rows)} baris -> {args.out or 'hasil.csv'}"); return
-    if not (args.country and args.level and args.value):
-        ap.print_help(); return
-    v = args.value
-    try: v = float(v)
-    except ValueError: pass
-    h = k.konversi(args.country, args.level, v); h["predikat"] = _predikat(h.get("nilai_konversi"))
-    print(json.dumps(h, ensure_ascii=False, indent=2))
+    parser = argparse.ArgumentParser(description="Konversi Nilai Akademik Antarnegara")
+    parser.add_argument("--country")
+    parser.add_argument("--level")
+    parser.add_argument("--value")
+    parser.add_argument("--config", default=os.path.join(os.path.dirname(__file__), "configs"))
+    parser.add_argument("--batch")
+    parser.add_argument("--out")
+    args = parser.parse_args()
+    try:
+        converter = Konverter(args.config)
+        if args.batch:
+            rows = []
+            with open(args.batch, newline="", encoding="utf-8-sig") as f:
+                for line, row in enumerate(csv.DictReader(f), start=2):
+                    try:
+                        value = row.get("nilai", "")
+                        try: value = float(value)
+                        except (ValueError, TypeError): pass
+                        result = converter.konversi(row.get("negara", ""), row.get("jenjang", ""), value)
+                        result["predikat"] = _predikat(result.get("nilai_konversi"))
+                        result["baris_input"] = line
+                    except Exception as exc:
+                        result = {"baris_input": line, "negara": row.get("negara", ""),
+                                  "jenjang": row.get("jenjang", ""), "nilai_asli": row.get("nilai", ""),
+                                  "error": str(exc), "status_metodologi": "gagal"}
+                    rows.append(result)
+            fields = ["baris_input", "negara", "jenjang", "nilai_asli", "nilai_konversi",
+                      "satuan", "predikat", "lulus", "status_kelulusan", "metode",
+                      "status_metodologi", "sumber", "rumus", "versi_metodologi", "error"]
+            output = args.out or "hasil.csv"
+            with open(output, "w", newline="", encoding="utf-8-sig") as f:
+                writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+                writer.writeheader()
+                writer.writerows(rows)
+            errors = sum(1 for row in rows if row.get("error"))
+            print(f"Selesai: {len(rows)} baris, {errors} error -> {output}")
+            return 1 if errors else 0
+
+        if not (args.country and args.level and args.value is not None):
+            parser.error("Gunakan --country, --level, dan --value; atau --batch.")
+        value = args.value
+        try: value = float(value)
+        except ValueError: pass
+        result = converter.konversi(args.country, args.level, value)
+        result["predikat"] = _predikat(result.get("nilai_konversi"))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except Exception as exc:
+        print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        return 2
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
