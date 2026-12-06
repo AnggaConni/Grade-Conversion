@@ -64,6 +64,13 @@
 
             pyodide.FS.mkdirTree("/home/pyodide/grade_engine/configs");
             pyodide.FS.writeFile("/home/pyodide/grade_engine/converter.py", converterSource);
+
+            // Independent manual rule engine: UI edits never require editing converter.py.
+            const manualEngineUrl = new URL("./" + folder + "/manual_engine.py", location.href);
+            const manualEngineResponse = await fetch(manualEngineUrl);
+            if (!manualEngineResponse.ok) throw new Error("File manual_engine.py tidak dapat dimuat.");
+            pyodide.FS.writeFile("/home/pyodide/grade_engine/manual_engine.py", await manualEngineResponse.text());
+
             let loadedConfigs = 0;
             for (const country of COUNTRY_CONFIGS) {
                 const configUrl = new URL("./" + folder + "/configs/" + country + ".yaml", location.href);
@@ -81,7 +88,30 @@ sys.path.insert(0, "/home/pyodide/grade_engine")
 import converter as grade_conversion
 grade_engine = grade_conversion.Konverter("/home/pyodide/grade_engine/configs")
 `);
-            note("Python siap. " + loadedConfigs + " konfigurasi negara berhasil dimuat.");
+            await pyodide.runPythonAsync(`
+import sys, json
+sys.path.insert(0, "/home/pyodide/grade_engine")
+import manual_engine
+def _manual_convert_json(payload):
+    p = json.loads(payload)
+    return json.dumps(manual_engine.convert(p["value"], p["rule"]), ensure_ascii=False)
+def _manual_preview_json(payload):
+    p = json.loads(payload)
+    return json.dumps(manual_engine.preview(p["rule"], p["samples"]), ensure_ascii=False)
+`);
+            window.gradeConversionAPI = {
+                convertManual: async (value, rule) => {
+                    await initPython();
+                    pyodide.globals.set("manual_payload", JSON.stringify({value, rule}));
+                    return JSON.parse(await pyodide.runPythonAsync("_manual_convert_json(manual_payload)"));
+                },
+                previewManual: async (rule, samples) => {
+                    await initPython();
+                    pyodide.globals.set("manual_payload", JSON.stringify({rule, samples}));
+                    return JSON.parse(await pyodide.runPythonAsync("_manual_preview_json(manual_payload)"));
+                }
+            };
+            note("Python siap. " + loadedConfigs + " konfigurasi negara berhasil dimuat; Manual Rule Engine siap.");
             return pyodide;
         })().catch(error => {
             pyodidePromise = null;
@@ -162,8 +192,13 @@ json.dumps(converted, ensure_ascii=False)
         return "Perlu Evaluasi";
     }
 
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+    }
+
     function showConverted(students) {
-        const legacy = {
             hasil_konversi: students.map(student => ({
                 informasi_siswa: {
                     nama: student.name || "-",
@@ -184,9 +219,9 @@ json.dumps(converted, ensure_ascii=False)
         const methodNotes = details.map((row, i) => {
             const r = row.result;
             return "<p class='text-xs text-slate-600 mb-1'>" +
-                (i + 1) + ". " + r.metode + " · " + r.rumus +
-                " · Status: " + r.status_metodologi +
-                " · Sumber: " + (r.sumber || "Tidak dicantumkan") + "</p>";
+                (i + 1) + ". " + escapeHTML(r.metode) + " · " + escapeHTML(r.rumus) +
+                " · Status: " + escapeHTML(r.status_metodologi) +
+                " · Sumber: " + escapeHTML(r.sumber || "Tidak dicantumkan") + "</p>";
         }).join("");
         el("exportableWrapper").insertAdjacentHTML("beforeend",
             "<div class='a4-page text-xs'><h3 class='font-bold text-sm mb-2'>Rincian Metodologi Perhitungan</h3>" +
@@ -265,10 +300,13 @@ Kembalikan JSON valid saja:
 "subjects":[{"subject_original":"","grade_original":null,"page":1,"confidence":0.0,"needs_review":false}]}]}
 `;
         const response = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
             {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": apiKey
+                },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }, ...imageParts] }],
                     generationConfig: { responseMimeType: "application/json" }
