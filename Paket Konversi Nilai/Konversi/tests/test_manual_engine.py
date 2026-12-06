@@ -8,6 +8,10 @@ manual = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manual)
 
 class ManualEngineTests(unittest.TestCase):
+    def test_manual_engine_uses_half_up_rounding(self):
+        rule = {"kind":"linear","source_scale":{"min":0,"max":1},"target_scale":{"min":0,"max":2.345},"precision":2}
+        self.assertEqual(manual.convert(1, rule)["nilai_konversi"], 2.35)
+
     def test_linear_ascending(self):
         r = manual.convert(85, {"kind":"linear","source_scale":{"min":0,"max":100},"target_scale":{"min":0,"max":100}})
         self.assertEqual(r["nilai_konversi"], 85)
