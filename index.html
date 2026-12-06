@@ -415,8 +415,8 @@
                     <div class="ai-orb"><i class="ph ph-brain"></i></div>
                 </div>
 
-                <h3 class="font-extrabold text-slate-800 text-xl">AI Sedang Bekerja</h3>
-                <p class="text-sm text-slate-500 mt-1 mb-5">Tim Evaluator Digital menganalisis dokumen Anda</p>
+                <h3 class="font-extrabold text-slate-800 text-xl">Memproses Dokumen</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-5">AI mengekstrak data; Python memvalidasi dan menghitung nilai</p>
 
                 <!-- Steps (Apa yang dipikirkan AI akan muncul di sini) -->
                 <div id="loadingSteps" class="w-full space-y-1 mb-5"></div>
@@ -684,10 +684,10 @@
         // AI LOADING EXPERIENCE CONTROLLER
         // ==========================================
         const aiSteps = [
-            { icon: 'ph-scan',              title: 'Memindai Dokumen',       desc: 'Membaca transkrip & ijazah', phase: 'Pemindaian' },
-            { icon: 'ph-brain',             title: 'Menganalisis Kurikulum', desc: 'Mendeteksi sistem penilaian asal', phase: 'Analisis' },
-            { icon: 'ph-arrows-left-right', title: 'Mengkonversi Nilai',     desc: 'Menyetarakan ke skala 0–100', phase: 'Konversi' },
-            { icon: 'ph-file-text',         title: 'Menyusun Dokumen',       desc: 'Membuat Surat Keterangan resmi', phase: 'Penyusunan' },
+            { icon: 'ph-scan',              title: 'Membaca Dokumen',       desc: 'Memahami halaman dan tabel transkrip', phase: 'Pembacaan' },
+            { icon: 'ph-brain',             title: 'Mengekstrak Data',       desc: 'Mengambil mata pelajaran dan nilai asli', phase: 'Ekstraksi AI' },
+            { icon: 'ph-check-circle',      title: 'Validasi Data',          desc: 'Memeriksa negara, jenjang, dan skala', phase: 'Validasi' },
+            { icon: 'ph-calculator',        title: 'Konversi dengan Python', desc: 'Menghitung berdasarkan YAML atau aturan manual', phase: 'Perhitungan' },
         ];
 
         let progressInterval = null, displayProgress = 0, currentStage = -1;
