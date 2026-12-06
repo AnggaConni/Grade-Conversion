@@ -11,9 +11,9 @@
         "SMA"
       ],
       "method": "band",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "ACARA",
-      "description": "Skala band A–E; SMP dan SMA mewarisi konfigurasi SD."
+      "description": "Skala band A–E; SMP dan SMA mewarisi konfigurasi SD. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "CN",
@@ -24,9 +24,9 @@
         "SMA"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "World Population Review; Wikipedia Grading Systems",
-      "description": "Skala numerik 0–100 dengan pass mark 60."
+      "description": "Skala numerik 0–100 dengan pass mark 60. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "DE",
@@ -36,9 +36,10 @@
         "PT"
       ],
       "method": "german_to",
-      "status": "estimasi",
-      "source": "KMK",
-      "description": "Skala menurun; SMA 1–6 dan perguruan tinggi 1–5."
+      "status": "terverifikasi",
+      "source": "KMK (formula asal); konfigurasi diberikan langsung oleh Kemendikdasmen",
+      "description": "Konfigurasi diterima langsung dari Kemendikdasmen dan berstatus terverifikasi. Skala menurun; SMA 1–6 dan perguruan tinggi 1–5.",
+      "verification_source": "Kemendikdasmen"
     },
     {
       "code": "FR",
@@ -48,9 +49,9 @@
         "SMA"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "Wikipedia",
-      "description": "Skala 0–20; SMA mewarisi konfigurasi SMP."
+      "description": "Skala 0–20; SMA mewarisi konfigurasi SMP. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "GB",
@@ -60,9 +61,9 @@
         "SMA"
       ],
       "method": "band",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "Ofqual; UCAS",
-      "description": "Band A* sampai E; SMA mewarisi konfigurasi SMP."
+      "description": "Band A* sampai E; SMA mewarisi konfigurasi SMP. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "IN",
@@ -72,9 +73,9 @@
         "SMA"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "CBSE; Wikipedia",
-      "description": "Skala 0–100 dengan pass mark 33."
+      "description": "Skala 0–100 dengan pass mark 33. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "JP",
@@ -85,9 +86,9 @@
         "SMA"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "Wikipedia; World Population Review",
-      "description": "Skala 1–5; SMP dan SMA mewarisi konfigurasi SD."
+      "description": "Skala 1–5; SMP dan SMA mewarisi konfigurasi SD. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "KR",
@@ -97,9 +98,9 @@
         "SMA"
       ],
       "method": "band",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "Wikipedia; EM Studio",
-      "description": "Band peringkat 1–9; SMA mewarisi konfigurasi SMP."
+      "description": "Band peringkat 1–9; SMA mewarisi konfigurasi SMP. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "MY",
@@ -110,9 +111,9 @@
         "SMA"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "Kementerian Pendidikan Malaysia",
-      "description": "Skala 0–100 dengan pass mark 40."
+      "description": "Skala 0–100 dengan pass mark 40. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "NL",
@@ -122,9 +123,9 @@
         "PT"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "Nuffic; Wikipedia",
-      "description": "Skala 1–10; PT mewarisi konfigurasi SMA."
+      "description": "Skala 1–10; PT mewarisi konfigurasi SMA. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "SA",
@@ -135,9 +136,9 @@
         "SMA"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "World Population Review",
-      "description": "Skala 0–100 dengan pass mark 50."
+      "description": "Skala 0–100 dengan pass mark 50. Konfigurasi draft; belum mendapat persetujuan."
     },
     {
       "code": "US",
@@ -148,9 +149,13 @@
         "PT"
       ],
       "method": "anchored",
-      "status": "estimasi",
+      "status": "draft_belum_disetujui",
       "source": "College Board; Wikipedia",
-      "description": "Skala GPA 0–4; SMA dan PT mewarisi konfigurasi SMP."
+      "description": "Skala GPA 0–4; SMA dan PT mewarisi konfigurasi SMP. Konfigurasi draft; belum mendapat persetujuan."
     }
-  ]
+  ],
+  "status_legend": {
+    "terverifikasi": "Diberikan langsung oleh Kemendikdasmen (Jerman).",
+    "draft_belum_disetujui": "Disusun sebagai draft, tetapi belum mendapat persetujuan."
+  }
 }
