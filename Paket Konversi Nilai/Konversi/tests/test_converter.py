@@ -1,11 +1,13 @@
 import os
-import tempfile
 import unittest
 
 from converter import Konverter
 
 
-CONFIG_DIR = os.path.join(os.path.dirname(__file__), "configs")
+# configs/ is a sibling of tests/, not a child of it.
+CONFIG_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "configs")
+)
 
 
 class GradeConversionTests(unittest.TestCase):
