@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Instrumen Digital Konversi Nilai | Kemendikdasmen</title>
 
+    <!-- Python runtime for deterministic conversion in the browser -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -248,7 +251,7 @@
                 <div>
                     <h1 class="text-xl font-extrabold leading-tight tracking-wide">E-Layanan Konversi Penilaian</h1>
                     <p class="text-blue-100 text-xs flex items-center gap-1.5">
-                        <i class="ph ph-sparkle"></i> Kemendikdasmen · Transfer Nilai Bertenaga AI
+                        <i class="ph ph-sparkle"></i> Smart Document · Python Conversion Engine
                     </p>
                 </div>
             </div>
@@ -259,7 +262,7 @@
                     <i class="ph ph-question text-lg"></i>
                 </button>
                 
-                <div class="relative w-full sm:w-72">
+                <div id="aiKeyPanel" class="hidden relative w-full sm:w-72">
                     <i class="ph ph-key text-blue-200 text-lg absolute left-3 top-1/2 -translate-y-1/2"></i>
                     <input type="password" id="apiKeyInput" placeholder="Masukkan Gemini API Key..." class="bg-white/15 border border-white/25 text-white text-sm rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:bg-white/25 focus:border-white focus:ring-2 focus:ring-white/40 w-full placeholder-blue-100/70 font-mono text-xs transition" autocomplete="off">
                 </div>
@@ -269,7 +272,41 @@
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-[1400px] mx-auto w-full p-4 flex flex-col lg:flex-row gap-6 h-[calc(100vh-80px)]">
+    <main class="flex-1 max-w-[1400px] mx-auto w-full p-4 flex flex-col gap-5 min-h-[calc(100vh-80px)]">
+<section class="glass border border-white/70 rounded-2xl p-4 shadow-sm">
+ <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+  <div><h2 class="font-extrabold text-slate-800">Pilih Mode Konversi</h2><p class="text-sm text-slate-500">Semua perhitungan dilakukan oleh Python.</p></div>
+  <div class="flex gap-2"><button id="chooseSmartMode" class="px-4 py-2.5 rounded-xl font-semibold text-sm border border-violet-300 bg-violet-50 text-violet-800">Smart Document</button><button id="chooseManualMode" class="px-4 py-2.5 rounded-xl font-semibold text-sm border border-blue-300 bg-blue-50 text-blue-800">Manual Mode</button></div>
+ </div><p id="activeModeNote" class="text-xs text-slate-500 mt-3">Belum ada mode dipilih.</p>
+</section>
+<section id="manualWorkspace" class="hidden glass border border-white/60 rounded-2xl p-5 shadow-sm">
+ <div class="flex justify-between gap-3 mb-4"><div><h2 class="text-lg font-extrabold">Manual Mode</h2><p class="text-sm text-slate-500">Input nilai sendiri; gunakan YAML bila tersedia atau tentukan aturan manual.</p></div><button id="backToModeChoice" class="text-sm text-blue-700">Ganti mode</button></div>
+ <div id="manualWarning" class="hidden rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm mb-4"></div>
+ <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+  <label class="text-sm font-semibold">Kode negara<input id="manualCountry" maxlength="2" placeholder="CN / DE / JP / XX" class="mt-1 w-full border rounded-lg p-2 uppercase"></label>
+  <label class="text-sm font-semibold">Jenjang<input id="manualLevel" placeholder="SD / SMP / SMA / PT" class="mt-1 w-full border rounded-lg p-2 uppercase"></label>
+  <label class="text-sm font-semibold">Metode<select id="manualMethod" class="mt-1 w-full border rounded-lg p-2"><option value="yaml">Gunakan YAML</option><option value="proportional">Proporsional</option><option value="anchored">Pass-anchor</option><option value="table">Tabel manual</option></select></label>
+ </div>
+ <div id="manualFormulaFields" class="hidden mt-4 border rounded-xl p-4">
+  <p class="font-bold text-sm mb-3">Parameter aturan manual</p>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+   <label class="text-xs font-semibold">Sumber minimum<input id="srcMin" type="number" value="0" class="mt-1 w-full border rounded-lg p-2"></label>
+   <label class="text-xs font-semibold">Sumber maksimum<input id="srcMax" type="number" value="100" class="mt-1 w-full border rounded-lg p-2"></label>
+   <label class="text-xs font-semibold">Batas lulus sumber<input id="srcPass" type="number" value="60" class="mt-1 w-full border rounded-lg p-2"></label>
+   <label class="text-xs font-semibold">Arah skala<select id="srcDirection" class="mt-1 w-full border rounded-lg p-2"><option value="asc">Naik = lebih baik</option><option value="desc">Turun = lebih baik</option></select></label>
+   <label class="text-xs font-semibold">Target minimum<input id="targetMin" type="number" value="0" class="mt-1 w-full border rounded-lg p-2"></label>
+   <label class="text-xs font-semibold">Target maksimum<input id="targetMax" type="number" value="100" class="mt-1 w-full border rounded-lg p-2"></label>
+   <label class="text-xs font-semibold">Batas lulus target<input id="targetPass" type="number" value="75" class="mt-1 w-full border rounded-lg p-2"></label>
+  </div>
+  <label id="manualTableWrap" class="hidden block text-xs font-semibold mt-3">Tabel nilai sumber ke target (JSON)<textarea id="manualTable" rows="4" class="mt-1 w-full border rounded-lg p-2 font-mono text-xs">{"A":95,"B":85,"C":75,"D":65,"F":50}</textarea></label>
+  <label class="block text-xs font-semibold mt-3">Sumber/catatan aturan<input id="manualSource" value="Aturan manual yang dimasukkan pengguna" class="mt-1 w-full border rounded-lg p-2"></label>
+  <p class="text-xs text-amber-700 mt-2">Aturan manual bukan standar resmi dan harus diverifikasi.</p>
+ </div>
+ <label class="block text-sm font-semibold mt-4">Daftar nilai (Nama Mata Pelajaran|Nilai)<textarea id="manualGrades" rows="6" placeholder="Mathematics|85&#10;Science|90" class="mt-1 w-full border rounded-xl p-3 font-mono text-sm"></textarea></label>
+ <div class="flex gap-2 mt-4"><button id="manualConvertBtn" class="btn-grad text-white rounded-xl px-5 py-2.5 font-semibold">Hitung dengan Python</button><button id="checkYamlBtn" class="bg-white border rounded-xl px-4 py-2.5 text-sm font-semibold">Periksa YAML</button></div>
+ <p id="pythonStatus" class="text-xs text-slate-500 mt-3">Python akan dimuat saat konversi pertama.</p>
+</section>
+<div id="smartWorkspace" class="hidden w-full flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
 
         <!-- Left Panel: Upload & Queue -->
         <aside class="w-full lg:w-72 flex flex-col gap-4 h-full shrink-0">
@@ -340,7 +377,7 @@
                     <i class="ph ph-files text-6xl text-blue-300"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-600 mb-2">Area Tinjauan Dokumen</h3>
-                <p class="text-sm max-w-md text-slate-500">Hasil konversi akan ditampilkan di sini dalam format Surat Keterangan resmi (Kertas A4). Unggah ijazah dari banyak siswa sekaligus — sistem akan memisahkannya ke beberapa halaman.</p>
+                <p class="text-sm max-w-md text-slate-500">Hasil ekstraksi dan konversi akan ditampilkan di sini. Periksa kembali data dan metodologi sebelum digunakan. Unggah ijazah dari banyak siswa sekaligus — sistem akan memisahkannya ke beberapa halaman.</p>
                 <div class="flex flex-wrap items-center justify-center gap-2 mt-5 text-xs">
                     <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-globe-hemisphere-west text-blue-500"></i> 16 Negara Referensi</span>
                     <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-scales text-indigo-500"></i> Skala 0–100</span>
@@ -360,6 +397,7 @@
 
             </div>
         </section>
+</div>
     </main>
 
     <!-- ===== AI LOADING OVERLAY (GLOBAL MODAL) ===== -->
@@ -377,8 +415,8 @@
                     <div class="ai-orb"><i class="ph ph-brain"></i></div>
                 </div>
 
-                <h3 class="font-extrabold text-slate-800 text-xl">AI Sedang Bekerja</h3>
-                <p class="text-sm text-slate-500 mt-1 mb-5">Tim Evaluator Digital menganalisis dokumen Anda</p>
+                <h3 class="font-extrabold text-slate-800 text-xl">Memproses Dokumen</h3>
+                <p class="text-sm text-slate-500 mt-1 mb-5">AI mengekstrak data; Python memvalidasi dan menghitung nilai</p>
 
                 <!-- Steps (Apa yang dipikirkan AI akan muncul di sini) -->
                 <div id="loadingSteps" class="w-full space-y-1 mb-5"></div>
@@ -500,11 +538,8 @@
 
         // --- Initialization ---
         window.addEventListener('DOMContentLoaded', () => {
-            const savedKey = localStorage.getItem('gemini_api_key_dikdasmen');
-            if (savedKey) elements.apiKey.value = savedKey;
-            elements.apiKey.addEventListener('change', (e) => {
-                localStorage.setItem('gemini_api_key_dikdasmen', e.target.value.trim());
-            });
+            elements.apiKey.value = '';
+            localStorage.removeItem('gemini_api_key_dikdasmen');
         });
 
         // --- UI Helpers ---
@@ -649,10 +684,10 @@
         // AI LOADING EXPERIENCE CONTROLLER
         // ==========================================
         const aiSteps = [
-            { icon: 'ph-scan',              title: 'Memindai Dokumen',       desc: 'Membaca transkrip & ijazah', phase: 'Pemindaian' },
-            { icon: 'ph-brain',             title: 'Menganalisis Kurikulum', desc: 'Mendeteksi sistem penilaian asal', phase: 'Analisis' },
-            { icon: 'ph-arrows-left-right', title: 'Mengkonversi Nilai',     desc: 'Menyetarakan ke skala 0–100', phase: 'Konversi' },
-            { icon: 'ph-file-text',         title: 'Menyusun Dokumen',       desc: 'Membuat Surat Keterangan resmi', phase: 'Penyusunan' },
+            { icon: 'ph-scan',              title: 'Membaca Dokumen',       desc: 'Memahami halaman dan tabel transkrip', phase: 'Pembacaan' },
+            { icon: 'ph-brain',             title: 'Mengekstrak Data',       desc: 'Mengambil mata pelajaran dan nilai asli', phase: 'Ekstraksi AI' },
+            { icon: 'ph-check-circle',      title: 'Validasi Data',          desc: 'Memeriksa negara, jenjang, dan skala', phase: 'Validasi' },
+            { icon: 'ph-calculator',        title: 'Konversi dengan Python', desc: 'Menghitung berdasarkan YAML atau aturan manual', phase: 'Perhitungan' },
         ];
 
         let progressInterval = null, displayProgress = 0, currentStage = -1;
@@ -781,108 +816,8 @@
             content.classList.add('scale-95');
         };
 
-        // ==========================================
-        // Core Logic: AI Processing
-        // ==========================================
-        elements.processBtn.addEventListener('click', async () => {
-            const apiKey = elements.apiKey.value.trim();
-            if (!apiKey) {
-                showToast("Harap masukkan Gemini API Key di pojok kanan atas.", true);
-                elements.apiKey.focus();
-                return;
-            }
-
-            showLoading();
-            elements.processBtn.disabled = true;
-            elements.clearBtn.disabled = true;
-
-            try {
-                const imageParts = state.files.map(file => ({ inlineData: { data: file.dataUrl.split(',')[1], mimeType: file.type || 'image/jpeg' } }));
-
-                const systemPrompt = `
-Anda adalah Tim Ahli Evaluator Akademik di Kementerian Pendidikan Dasar dan Menengah (Kemendikdasmen) Republik Indonesia.
-Tugas Anda: Menganalisis transkrip rapor luar negeri, mendeteksi sistem penilaian asal, dan melakukan konversi ke sistem pendidikan nasional (skala 0-100).
-PERHATIAN: Pengguna mungkin mengunggah BEBERAPA transkrip dari BEBERAPA SISWA BERBEDA sekaligus. Deteksi masing-masing siswa dan buatkan hasil konversinya.
-
-REFERENSI UTAMA PENGETAHUAN ANDA:
-Gunakan basis pengetahuan dari dokumen resmi Kemdikbud "Sistem Pendidikan Dasar dan Menengah di 16 Negara" untuk memahami konteks negara asal.
-- Terjemahkan nomenklatur mata pelajaran asing ke standar Indonesia (contoh: "Wiskunde" -> Matematika, "Science" -> IPA).
-
-PEDOMAN KONVERSI KE SKALA 0-100:
-1. Identifikasi Sistem Asal: Deteksi apakah rapor menggunakan skala GPA 4.0, Persentase 0-100, Huruf (A-F), Skala 1-10, dll.
-2. Aturan Dasar:
-   - Predikat: 91-100 (Sangat Baik), 71-90 (Baik), 51-70 (Cukup), < 50 (Kurang).
-   - Skala Huruf: A/A+ (91-100), B/B+ (81-90), C/C+ (71-80), D (61-70), E/F (<60).
-3. Narasi: Buat paragraf formal tentang kesimpulan evaluasi.
-
-FORMAT OUTPUT WAJIB (JSON Valid Saja). Kembalikan dalam bentuk ARRAY "hasil_konversi":
-{
-  "hasil_konversi": [
-    {
-      "informasi_siswa": {
-        "nama": "String",
-        "asal_sekolah": "String",
-        "negara": "String",
-        "sistem_nilai_asli": "String pendek (contoh: 'Skala 1-10', 'GPA 4.0')"
-      },
-      "tabel_konversi": [
-        {
-          "mata_pelajaran": "Nomenklatur Indonesia",
-          "nilai_asli": "Nilai di dokumen",
-          "nilai_konversi_100": Integer,
-          "predikat": "Sangat Baik / Baik / Cukup / Kurang"
-        }
-      ],
-      "narasi_laporan": "Paragraf formal."
-    }
-  ]
-}`;
-
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-                const payload = {
-                    contents: [{ parts: [{ text: systemPrompt }, ...imageParts] }],
-                    generationConfig: { responseMimeType: "application/json" }
-                };
-
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error?.message || `HTTP Error ${response.status}`);
-                }
-
-                const data = await response.json();
-
-                // 1. Validasi jika AI gagal membalas (mencegah error undefined jika terblokir filter)
-                if (!data.candidates || data.candidates.length === 0) {
-                    throw new Error("Respon AI kosong atau terblokir filter keamanan.");
-                }
-
-                let rawText = data.candidates[0].content.parts[0].text;
-
-                // 2. Bersihkan pembungkus markdown (```json dan ```) yang bikin script nyangkut
-                rawText = rawText.replace(/```json/gi, '').replace(/```/gi, '').trim();
-
-                const resultObj = JSON.parse(rawText);
-
-                // Render behind overlay, then finish animation to reveal
-                renderResults(resultObj);
-                finishLoading(() => showToast("Dokumen Berhasil Dibuat!"));
-
-            } catch (error) {
-                console.error("AI Error:", error);
-                hideLoading();
-                showToast(`Gagal: ${error.message}`, true);
-                elements.emptyState.classList.remove('hidden');
-            } finally {
-                elements.processBtn.disabled = false;
-                elements.clearBtn.disabled = false;
-            }
-        });
+        // Legacy AI-as-calculator handler removed.
+        // modes.js now extracts transcript data only and delegates all calculations to Python.
 
         // ==========================================
         // Render Data to A4 UI + Summary Dashboard
@@ -1051,7 +986,8 @@ FORMAT OUTPUT WAJIB (JSON Valid Saja). Kembalikan dalam bentuk ARRAY "hasil_konv
 
         window.exportWord = function() {
             const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export HTML to Word</title></head><body>";
-            const footer = "</body></html>";
+            const footer = "    <script src="./modes.js"></script>
+</body></html>";
             const elementsToUnhide = document.querySelectorAll('.page-break-word');
             elementsToUnhide.forEach(el => el.style.display = 'block');
             const sourceHTML = header + document.getElementById("exportableWrapper").outerHTML + footer;

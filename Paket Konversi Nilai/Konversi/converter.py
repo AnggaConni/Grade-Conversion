@@ -33,8 +33,10 @@ class Konverter:
 
     def _muat(self) -> None:
         paths = sorted(glob.glob(os.path.join(self.config_dir, "*.yaml")))
+        # An empty configuration directory is valid: Manual Mode can still
+        # calculate using a user-supplied table or formula.
         if not paths:
-            raise ConversionError(f"Tidak ada konfigurasi YAML di: {self.config_dir}")
+            return
         for path in paths:
             with open(path, encoding="utf-8") as f:
                 cfg = yaml.safe_load(f) or {}
@@ -161,6 +163,82 @@ class Konverter:
 
         return self._out(code, level, original, result, method, status, source,
                          formula, passed, spec)
+
+    def konversi_manual(self, code: str, level: str, nilai: Any,
+                        spec: dict[str, Any]) -> dict[str, Any]:
+        """Convert with a user-defined table or formula when YAML is unavailable.
+
+        Supported methods: table, proportional, anchored.
+        User-defined methods are always labelled as unverified/manual.
+        """
+        if not isinstance(spec, dict):
+            raise ConversionError("Spesifikasi konversi manual tidak valid.")
+        method = str(spec.get("method", "")).lower()
+        source = str(spec.get("source") or "Aturan manual dari pengguna")
+        precision = int(spec.get("precision", 2))
+        if precision < 0 or precision > 6:
+            raise ConversionError("Presisi harus antara 0 dan 6.")
+        original = nilai
+
+        if method == "table":
+            table = spec.get("table")
+            if not isinstance(table, dict) or not table:
+                raise ConversionError("Tabel konversi manual belum diisi.")
+            key = self._cocok_band(nilai, table)
+            if key is None:
+                raise ConversionError(f"Nilai '{nilai}' tidak ditemukan pada tabel manual.")
+            result = self._number(table[key], "Nilai hasil tabel")
+            formula = f"Tabel manual: {key} -> {result}"
+            passed = None
+
+        elif method in ("proportional", "anchored"):
+            scale = spec.get("scale") or {}
+            target = spec.get("target") or {}
+            minimum = self._number(scale.get("min"), "Skala sumber minimum")
+            maximum = self._number(scale.get("max"), "Skala sumber maksimum")
+            value = self._number(nilai, "Nilai asli")
+            if maximum <= minimum or value < minimum or value > maximum:
+                raise ConversionError("Nilai asli harus berada dalam rentang sumber yang valid.")
+            target_min = self._number(target.get("min", 0), "Target minimum")
+            target_max = self._number(target.get("max", 100), "Target maksimum")
+            if target_max <= target_min:
+                raise ConversionError("Target maksimum harus lebih besar dari target minimum.")
+
+            if method == "proportional":
+                ratio = (value - minimum) / (maximum - minimum)
+                if scale.get("direction", "asc") == "desc":
+                    ratio = 1 - ratio
+                result = target_min + ratio * (target_max - target_min)
+                direction_note = "1-" if scale.get("direction", "asc") == "desc" else ""
+                formula = f"T = {target_min:g} + {direction_note}(A-{minimum:g})/({maximum:g}-{minimum:g})*({target_max:g}-{target_min:g})"
+                passed = None
+            else:
+                source_pass = self._number(scale.get("pass"), "Batas lulus sumber")
+                target_pass = self._number(target.get("pass"), "Batas lulus target")
+                direction = scale.get("direction", "asc")
+                if direction == "asc":
+                    denominator = maximum - source_pass
+                    if denominator <= 0:
+                        raise ConversionError("Batas lulus sumber harus di bawah maksimum.")
+                    result = target_pass + (value - source_pass) / denominator * (target_max - target_pass)
+                    passed = value >= source_pass
+                    formula = f"T = {target_pass:g} + (A-{source_pass:g})/({maximum:g}-{source_pass:g})*({target_max:g}-{target_pass:g})"
+                elif direction == "desc":
+                    denominator = source_pass - minimum
+                    if denominator <= 0:
+                        raise ConversionError("Batas lulus sumber harus di atas minimum.")
+                    result = target_pass + (source_pass - value) / denominator * (target_max - target_pass)
+                    passed = value <= source_pass
+                    formula = f"T = {target_pass:g} + ({source_pass:g}-A)/({source_pass:g}-{minimum:g})*({target_max:g}-{target_pass:g})"
+                else:
+                    raise ConversionError("Arah skala harus asc atau desc.")
+        else:
+            raise ConversionError("Metode manual harus table, proportional, atau anchored.")
+
+        manual_spec = {"precision": precision, "version": "manual-user-defined"}
+        return self._out(code or "MANUAL", level or "MANUAL", original, result,
+                         f"manual_{method}", "manual_tidak_terverifikasi",
+                         source, formula, passed, manual_spec)
 
     def _out(self, code, level, original, result, method, status, source,
              formula, passed, spec, unit="skala 0-100"):
