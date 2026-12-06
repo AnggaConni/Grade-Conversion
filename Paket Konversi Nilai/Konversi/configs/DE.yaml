@@ -1,3 +1,12 @@
+metadata:
+  methodology_name: "DE Grade Conversion"
+  version: "1.0"
+  status: verified
+  prepared_by: Kemendikdasmen
+  verified_by: Kemendikdasmen
+  verification_date: 2026-12-07
+  sources:
+    - "KMK"
 country: DE
 name: Jerman
 levels:
