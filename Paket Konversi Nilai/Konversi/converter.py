@@ -315,7 +315,7 @@ class Konverter:
         for threshold, label in parsed:
             if float(value) >= threshold:
                 return label
-        return parsed[-1][1] if parsed else None
+        return None
 
     @staticmethod
     def _cocok_band(value: Any, bands: dict) -> Any:
