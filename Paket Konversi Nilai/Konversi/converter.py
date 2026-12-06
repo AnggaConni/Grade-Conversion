@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 import math
 import os
@@ -271,11 +272,18 @@ class Konverter:
     def _out(self, code, level, original, result, method, status, source,
              formula, passed, spec, unit="skala 0-100"):
         precision = int(spec.get("precision", 2))
+        try:
+            rounded = float(Decimal(str(result)).quantize(
+                Decimal(1).scaleb(-precision), rounding=ROUND_HALF_UP
+            ))
+        except (InvalidOperation, ValueError):
+            raise ConversionError("Hasil tidak dapat dibulatkan pada presisi yang diminta.") from None
         return {
             "negara": code,
             "jenjang": level,
             "nilai_asli": original,
-            "nilai_konversi": round(result, precision),
+            "nilai_konversi": rounded,
+            "predikat": self._predikat(rounded, spec),
             "satuan": unit,
             "lulus": passed,
             "status_kelulusan": "lulus" if passed is True else "tidak_lulus" if passed is False else "tidak_ditetapkan",
@@ -285,6 +293,29 @@ class Konverter:
             "rumus": formula,
             "versi_metodologi": spec.get("version", "1.0"),
         }
+
+    @staticmethod
+    def _predikat(value: Any, spec: dict) -> str | None:
+        """Return a label only when the YAML explicitly defines target thresholds."""
+        if value is None:
+            return None
+        target = spec.get("target") or {}
+        thresholds = target.get("predicates") or spec.get("predicates")
+        if not isinstance(thresholds, dict) or not thresholds:
+            return None
+        parsed = []
+        for label, threshold in thresholds.items():
+            try:
+                parsed.append((float(threshold), str(label)))
+            except (TypeError, ValueError):
+                raise ConversionError(f"Ambang predikat {label} harus berupa angka.") from None
+        if any(not math.isfinite(v) for v, _ in parsed):
+            raise ConversionError("Ambang predikat harus berupa angka finite.")
+        parsed.sort(reverse=True)
+        for threshold, label in parsed:
+            if float(value) >= threshold:
+                return label
+        return parsed[-1][1] if parsed else None
 
     @staticmethod
     def _cocok_band(value: Any, bands: dict) -> Any:
@@ -304,17 +335,6 @@ class Konverter:
         except (TypeError, ValueError):
             pass
         return None
-
-
-def _predikat(value):
-    if value is None:
-        return "-"
-    value = float(value)
-    if value >= 90: return "A"
-    if value >= 80: return "B"
-    if value >= 70: return "C"
-    if value >= 60: return "D"
-    return "E"
 
 
 def main():
@@ -337,7 +357,6 @@ def main():
                         try: value = float(value)
                         except (ValueError, TypeError): pass
                         result = converter.konversi(row.get("negara", ""), row.get("jenjang", ""), value)
-                        result["predikat"] = _predikat(result.get("nilai_konversi"))
                         result["baris_input"] = line
                     except Exception as exc:
                         result = {"baris_input": line, "negara": row.get("negara", ""),
@@ -362,7 +381,6 @@ def main():
         try: value = float(value)
         except ValueError: pass
         result = converter.konversi(args.country, args.level, value)
-        result["predikat"] = _predikat(result.get("nilai_konversi"))
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:
