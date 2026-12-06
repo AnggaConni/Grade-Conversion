@@ -1,21 +1,271 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tutorial | Grade Conversion</title><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>body{font-family:Inter,system-ui,sans-serif;scroll-behavior:smooth}</style></head>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Lengkap | Grade Conversion</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html{scroll-behavior:smooth;scroll-padding-top:90px}
+  body{font-family:Inter,system-ui,sans-serif}
+  .guide-card{border:1px solid #e2e8f0;border-radius:1rem;background:#fff;padding:1.25rem}
+  .guide-card h3{font-weight:800;color:#0f172a}
+  .guide-card p,.guide-card li{line-height:1.75;color:#475569}
+  .tip{border-left:4px solid #3b82f6;background:#eff6ff;padding:1rem;border-radius:.75rem;color:#1e3a8a}
+  .warn{border-left:4px solid #f59e0b;background:#fffbeb;padding:1rem;border-radius:.75rem;color:#92400e}
+  .example{background:#0f172a;color:#d1fae5;border-radius:.75rem;padding:1rem;overflow-x:auto;font: .875rem/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .guide-table{width:100%;border-collapse:collapse;font-size:.875rem}
+  .guide-table th,.guide-table td{border:1px solid #e2e8f0;padding:.65rem;text-align:left}
+  .guide-table th{background:#f8fafc;color:#334155}
+  .toc a{display:block;border-radius:.5rem;padding:.4rem .55rem;color:#475569;font-size:.875rem}
+  .toc a:hover{background:#eff6ff;color:#1d4ed8}
+  .pill{display:inline-block;border-radius:999px;background:#eff6ff;color:#1d4ed8;padding:.15rem .55rem;font-size:.72rem;font-weight:700}
+  summary{cursor:pointer}
+  @media(min-width:1024px){.toc{position:sticky;top:6rem;max-height:calc(100vh - 7rem);overflow:auto}}
+</style>
+</head>
 <body class="bg-slate-50 text-slate-800">
-<header class="sticky top-0 z-40 border-b bg-white/90 backdrop-blur"><div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4"><a href="./index.html" class="font-extrabold">Grade Conversion <span class="font-normal text-slate-500">/ Tutorial</span></a><nav class="flex gap-4 text-sm font-semibold"><a href="./index.html" class="text-slate-600">Library</a><a href="./convert.html" class="rounded-lg bg-blue-700 px-3 py-2 text-white">Open Converter</a></nav></div></header>
-<main class="mx-auto max-w-6xl px-5 py-10 md:py-14">
-<div class="max-w-3xl"><p class="text-xs font-bold uppercase tracking-widest text-blue-700">Shared learning guide</p><h1 class="mt-3 text-4xl font-extrabold tracking-tight text-slate-950">Tutorial & Guidance</h1><p class="mt-4 text-lg leading-8 text-slate-600">Panduan ini dipisahkan dari kedua halaman aplikasi. Landing page dan calculator mengarah ke dokumen tutorial yang sama, sehingga pembaruan panduan cukup dilakukan di satu tempat.</p></div>
-<div class="mt-10 grid gap-8 lg:grid-cols-[220px_1fr]">
-<aside class="h-fit rounded-2xl border bg-white p-4 lg:sticky lg:top-24"><p class="font-bold">Daftar isi</p><nav class="mt-3 grid gap-2 text-sm text-slate-600"><a href="#start">1. Mulai</a><a href="#library">2. Country Library</a><a href="#methodology">3. Memahami metodologi</a><a href="#smart">4. Smart Document</a><a href="#manual">5. Manual Workbench</a><a href="#formula">6. Custom Formula</a><a href="#validation">7. Validasi hasil</a><a href="#caveat">8. Batasan & kehati-hatian</a></nav></aside>
-<div class="space-y-5">
-<section id="start" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">1. Mulai dari mana?</h2><p class="mt-3 leading-7 text-slate-600">Landing page berfungsi sebagai pintu masuk, guidance, dan country library. Pilih <b>Open Converter</b> untuk memproses nilai atau <b>Tutorial</b> untuk memahami alurnya. Halaman calculator dipisahkan di <code>convert.html</code>.</p></section>
-<section id="library" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">2. Membaca Country Library</h2><p class="mt-3 leading-7 text-slate-600">Country Library menampilkan negara yang memiliki file YAML di repository, kode negara, jenjang, metode, catatan, dan sumber yang tertulis pada konfigurasi. Jika suatu jenjang menggunakan <code>extends</code>, konfigurasi tersebut diwarisi dari jenjang induk.</p><div class="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">Status <b>Terverifikasi</b> digunakan untuk konfigurasi Jerman yang diterima langsung dari Kemendikdasmen. Negara lain saat ini berstatus <b>Draft · belum disetujui</b>: konfigurasi sudah disusun, tetapi belum memperoleh persetujuan. Status ini menjelaskan tahap persetujuan konfigurasi, bukan klaim bahwa setiap institusi di negara tersebut memakai satu skala universal. Selalu periksa konteks institusi tujuan.</div></section>
-<section id="methodology" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">3. Memahami metodologi konversi</h2><div class="mt-4 grid gap-3 sm:grid-cols-2"><div class="rounded-xl bg-slate-50 p-4"><b>Linear / proportional</b><p class="mt-1 text-sm text-slate-600">Memetakan satu rentang angka ke rentang lain secara proporsional.</p></div><div class="rounded-xl bg-slate-50 p-4"><b>Anchored / multi-point</b><p class="mt-1 text-sm text-slate-600">Menggunakan titik acuan; nilai di antaranya dihitung dengan interpolasi.</p></div><div class="rounded-xl bg-slate-50 p-4"><b>Band / lookup table</b><p class="mt-1 text-sm text-slate-600">Memetakan kategori atau huruf ke nilai tertentu.</p></div><div class="rounded-xl bg-slate-50 p-4"><b>Interval / piecewise</b><p class="mt-1 text-sm text-slate-600">Menerapkan aturan berbeda pada rentang atau segmen yang berbeda.</p></div></div><p class="mt-4 text-sm leading-6 text-slate-600">Tidak ada satu rumus universal untuk seluruh negara. Skala dapat bersifat ascending, descending, berbasis huruf, peringkat, GPA, interval, atau kebijakan institusi.</p></section>
-<section id="smart" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">4. Smart Document</h2><ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-600"><li>Siapkan dokumen nilai yang jelas dan dapat dibaca.</li><li>Pilih Smart Document dan masukkan API key Gemini jika diminta.</li><li>AI digunakan untuk membantu membaca/mengekstrak data dokumen, bukan menentukan rumus konversi.</li><li>Periksa kembali nama mata pelajaran dan nilai hasil ekstraksi sebelum perhitungan.</li><li>Pastikan negara, jenjang, dan metodologi yang dipakai sesuai konteks.</li></ol><p class="mt-3 text-sm text-slate-500">Dokumen yang diproses melalui layanan AI dikirim ke penyedia AI sesuai alur aplikasi. Jangan unggah dokumen sensitif jika tidak nyaman dengan pemrosesan tersebut.</p></section>
-<section id="manual" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">5. Manual Conversion Workbench</h2><p class="mt-3 leading-7 text-slate-600">Manual Mode ditujukan untuk membuat kalkulasi sendiri saat metodologi negara/jenjang belum tersedia atau ketika pengguna ingin menguji asumsi alternatif.</p><ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-600"><li>Pilih jenis aturan yang paling mendekati kebutuhan.</li><li>Masukkan parameter skala sumber dan target, titik acuan, tabel, interval, atau komponen.</li><li>Tambahkan referensi sumber dan presisi hasil.</li><li>Gunakan preview dengan nilai batas minimum, maksimum, batas lulus, dan nilai di tengah.</li><li>Jika hasil masuk akal, masukkan daftar mata pelajaran dan jalankan batch conversion.</li><li>Simpan aturan di browser atau ekspor JSON untuk digunakan kembali.</li></ol></section>
-<section id="formula" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">6. Custom Formula</h2><p class="mt-3 text-sm leading-6 text-slate-600">Formula parser mendukung ekspresi matematika terbatas, bukan kode Python bebas.</p><div class="mt-4 rounded-xl bg-slate-950 p-4 font-mono text-sm text-emerald-300">75 + (A - pass) / (max - pass) * 25</div><p class="mt-3 text-sm leading-6 text-slate-600"><b>Variabel:</b> A atau x untuk nilai input; min, max, pass, target_min, target_max untuk parameter. <b>Operator:</b> +, -, *, /, **, %. <b>Fungsi:</b> abs, min, max, round, sqrt, log, ln, exp, floor, ceil. Hindari pembagian nol dan uji nilai di seluruh rentang.</p></section>
-<section id="validation" class="rounded-2xl border bg-white p-6"><h2 class="text-xl font-extrabold">7. Validasi hasil</h2><ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-600"><li>Pastikan arah skala benar: angka besar lebih baik atau justru angka kecil lebih baik.</li><li>Periksa titik batas dan nilai tepat pada pass mark.</li><li>Pastikan interval tidak tumpang tindih atau menyisakan celah yang tidak disengaja.</li><li>Periksa pembulatan dan presisi desimal.</li><li>Bandingkan hasil dengan contoh resmi atau kebijakan institusi tujuan jika tersedia.</li><li>Simpan formula, sumber, versi, dan tanggal perubahan untuk audit.</li></ul></section>
-<section id="caveat" class="rounded-2xl border border-amber-200 bg-amber-50 p-6"><h2 class="text-xl font-extrabold text-amber-950">8. Batasan & kehati-hatian</h2><p class="mt-3 text-sm leading-7 text-amber-900">Konversi nilai lintas negara tidak selalu memiliki padanan matematis langsung. Hasil kalkulator merupakan alat bantu eksplorasi, bukan pengganti evaluasi resmi oleh universitas, badan pengakuan ijazah, atau otoritas pendidikan. Aturan buatan pengguna selalu ditandai belum terverifikasi sampai ada proses verifikasi yang terdokumentasi.</p></section>
-<div class="flex flex-wrap gap-3 pt-2"><a href="./index.html" class="rounded-xl border bg-white px-5 py-3 text-sm font-bold">← Kembali ke Library</a><a href="./convert.html" class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white">Buka Converter →</a></div>
-</div></div></main>
-<footer class="mt-12 border-t bg-white"><div class="mx-auto max-w-6xl px-5 py-6 text-xs text-slate-500">Grade Conversion · Shared tutorial for landing page and calculator</div></footer>
-</body></html>
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+ <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+  <a href="./index.html" class="font-extrabold tracking-tight text-slate-900">Grade Conversion <span class="font-medium text-slate-500">/ Panduan</span></a>
+  <nav class="flex items-center gap-2 text-sm font-semibold">
+   <a href="./index.html" class="hidden rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 sm:inline-block">Country Library</a>
+   <a href="./convert.html" class="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800">Buka Kalkulator</a>
+  </nav>
+ </div>
+</header>
+<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+ <section class="max-w-4xl">
+  <p class="text-xs font-extrabold uppercase tracking-[.18em] text-blue-700">Panduan pengguna · Manual Mode</p>
+  <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">Panduan lengkap konversi nilai</h1>
+  <p class="mt-5 text-base leading-8 text-slate-600 sm:text-lg">Panduan ini dibuat untuk dibaca pelan-pelan, bahkan jika Anda belum pernah membuat rumus konversi. Kita akan mulai dari arti setiap istilah, memilih metode yang tepat, mengisi kolom satu per satu, menguji hasil, lalu membuat laporan PDF.</p>
+  <div class="mt-6 grid gap-3 sm:grid-cols-3">
+   <div class="rounded-xl border bg-white p-4"><div class="text-xs font-bold uppercase text-slate-500">Langkah 1</div><b class="mt-1 block">Pahami data</b><p class="mt-1 text-sm text-slate-600">Kenali nilai asal dan tujuan.</p></div>
+   <div class="rounded-xl border bg-white p-4"><div class="text-xs font-bold uppercase text-slate-500">Langkah 2</div><b class="mt-1 block">Susun aturan</b><p class="mt-1 text-sm text-slate-600">Pilih metode dan isi parameter.</p></div>
+   <div class="rounded-xl border bg-white p-4"><div class="text-xs font-bold uppercase text-slate-500">Langkah 3</div><b class="mt-1 block">Uji dan laporkan</b><p class="mt-1 text-sm text-slate-600">Periksa preview lalu ekspor PDF.</p></div>
+  </div>
+ </section>
+
+ <div class="mt-10 grid gap-7 lg:grid-cols-[250px_minmax(0,1fr)]">
+  <aside class="toc h-fit rounded-2xl border bg-white p-4">
+   <div class="mb-2 font-extrabold text-slate-900">Daftar isi</div>
+   <nav>
+    <a href="#start">1. Mulai dari sini</a><a href="#vocabulary">2. Istilah paling penting</a><a href="#workflow">3. Urutan kerja yang aman</a><a href="#fields">4. Arti setiap kolom</a><a href="#methods">5. Delapan jenis metodologi</a><a href="#linear">6. Contoh Linear</a><a href="#anchors">7. Titik acuan</a><a href="#table">8. Tabel dan interval</a><a href="#formula">9. Rumus khusus</a><a href="#weighted">10. Weighted components</a><a href="#preview">11. Preview dan validasi</a><a href="#batch">12. Batch conversion</a><a href="#pdf">13. Laporan PDF/Word</a><a href="#save">14. Simpan dan pindahkan aturan</a><a href="#troubleshoot">15. Jika terjadi masalah</a><a href="#glossary">16. Kamus istilah</a><a href="#limits">17. Batasan penting</a>
+   </nav>
+  </aside>
+
+  <div class="min-w-0 space-y-6">
+   <section id="start" class="guide-card">
+    <h2 class="text-2xl font-extrabold">1. Mulai dari sini</h2>
+    <p class="mt-3">Ada dua mode utama di kalkulator:</p>
+    <div class="mt-4 grid gap-3 md:grid-cols-2">
+     <div class="rounded-xl border border-violet-200 bg-violet-50 p-4"><span class="pill">Smart Document</span><h3 class="mt-2">Membantu membaca dokumen</h3><p class="mt-2 text-sm">Mode ini membantu mengambil informasi dari dokumen nilai. Hasil pembacaan tetap harus diperiksa. AI bukan pihak yang menetapkan rumus konversi.</p></div>
+     <div class="rounded-xl border border-blue-200 bg-blue-50 p-4"><span class="pill">Manual Mode</span><h3 class="mt-2">Anda menyusun aturan sendiri</h3><p class="mt-2 text-sm">Mode ini cocok jika ingin mencoba metode tertentu, membuat aturan sendiri, atau menguji skala yang belum tersedia di Country Library.</p></div>
+    </div>
+    <div class="tip mt-4"><b>Saran untuk pemula:</b> jangan langsung memasukkan semua nilai. Mulailah dengan satu mata pelajaran dan 3–5 nilai contoh. Pastikan aturan menghasilkan angka yang masuk akal sebelum memproses satu kelas atau satu transkrip penuh.</div>
+   </section>
+
+   <section id="vocabulary" class="guide-card">
+    <h2 class="text-2xl font-extrabold">2. Empat istilah yang wajib dipahami</h2>
+    <p class="mt-3">Bayangkan Anda memiliki nilai dari sekolah di negara lain dan ingin melihat padanannya pada skala yang berbeda.</p>
+    <div class="mt-4 space-y-3">
+     <div class="rounded-xl bg-slate-50 p-4"><b>Nilai sumber (Source)</b><p class="mt-1 text-sm">Nilai asli yang Anda terima dari sekolah atau universitas. Contoh: nilai Jerman 0–15, nilai huruf A–F, atau nilai 0–100.</p></div>
+     <div class="rounded-xl bg-slate-50 p-4"><b>Nilai target (Target)</b><p class="mt-1 text-sm">Skala hasil yang ingin Anda gunakan. Contoh: mengubah nilai asal menjadi skala 0–100 atau skala 1–4.</p></div>
+     <div class="rounded-xl bg-slate-50 p-4"><b>Minimum dan maksimum</b><p class="mt-1 text-sm">Angka paling rendah dan paling tinggi yang menjadi batas skala. Minimum bukan nilai rata-rata dan maksimum bukan nilai yang paling sering diperoleh.</p></div>
+     <div class="rounded-xl bg-slate-50 p-4"><b>Arah (Direction)</b><p class="mt-1 text-sm">Menentukan apakah nilai sumber yang lebih tinggi harus menghasilkan nilai target lebih tinggi atau justru lebih rendah.</p></div>
+    </div>
+    <h3 class="mt-5 text-lg">Contoh sederhana</h3>
+    <p class="mt-2">Misalnya sistem asal menggunakan 0 sampai 15, sedangkan Anda ingin menampilkan hasil pada skala 0 sampai 100.</p>
+    <table class="guide-table mt-3"><thead><tr><th>Kolom</th><th>Isi</th><th>Artinya</th></tr></thead><tbody>
+     <tr><td>Source minimum</td><td>0</td><td>Batas paling rendah skala asal</td></tr><tr><td>Source maximum</td><td>15</td><td>Batas paling tinggi skala asal</td></tr><tr><td>Target minimum</td><td>0</td><td>Batas paling rendah skala hasil</td></tr><tr><td>Target maximum</td><td>100</td><td>Batas paling tinggi skala hasil</td></tr>
+    </tbody></table>
+    <p class="mt-3 text-sm">Dengan metode linear dan arah Ascending, nilai sumber 0 dipetakan ke 0, nilai sumber 15 dipetakan ke 100, dan nilai di antaranya dipetakan secara proporsional.</p>
+   </section>
+
+   <section id="workflow" class="guide-card">
+    <h2 class="text-2xl font-extrabold">3. Urutan kerja yang aman</h2>
+    <ol class="mt-4 list-decimal space-y-3 pl-5">
+     <li><b>Tentukan tujuan.</b> Apakah Anda hanya ingin memahami padanan nilai, atau memang memiliki aturan resmi dari institusi tertentu?</li>
+     <li><b>Kenali skala asal.</b> Cari tahu nilai terendah, nilai tertinggi, arti nilai lulus, dan apakah angka kecil atau besar yang dianggap lebih baik.</li>
+     <li><b>Pilih metode.</b> Jangan memilih Linear hanya karena terlihat paling sederhana. Cocokkan dengan bentuk aturan yang benar-benar digunakan.</li>
+     <li><b>Masukkan sumber.</b> Cantumkan dokumen, URL, kebijakan, atau catatan yang menjadi dasar aturan. Jangan mengarang sumber.</li>
+     <li><b>Uji nilai contoh.</b> Masukkan nilai minimum, maksimum, beberapa nilai tengah, dan nilai yang dekat batas kategori.</li>
+     <li><b>Periksa hasil.</b> Bandingkan dengan contoh atau ketentuan institusi tujuan jika tersedia.</li>
+     <li><b>Baru lakukan batch.</b> Jika hasil uji sudah dipahami dan diterima, masukkan daftar nilai peserta didik.</li>
+     <li><b>Ekspor laporan.</b> Periksa kembali identitas, tabel, metodologi, dan catatan sebelum menyimpan PDF atau Word.</li>
+    </ol>
+    <div class="warn mt-4"><b>Jangan menebak skala.</b> Jika Anda belum tahu batas nilai atau aturan resminya, cari dokumen sumber terlebih dahulu. Angka contoh dalam tutorial ini hanya untuk belajar cara kerja aplikasi, bukan rekomendasi standar konversi suatu negara.</div>
+   </section>
+
+   <section id="fields" class="guide-card">
+    <h2 class="text-2xl font-extrabold">4. Arti setiap kolom di Manual Mode</h2>
+    <div class="mt-4 space-y-4">
+     <div><h3>Negara / kode (opsional)</h3><p class="text-sm">Isi kode negara seperti DE atau CN, atau tulis CUSTOM jika aturan dibuat sendiri. Kolom ini membantu memberi identitas pada aturan; tidak mengubah hasil perhitungan.</p></div>
+     <div><h3>Jenjang (opsional)</h3><p class="text-sm">Isi tingkat pendidikan, misalnya SMA atau PT. Jenjang penting karena satu negara dapat memiliki aturan berbeda untuk sekolah menengah dan universitas. Kolom ini merupakan keterangan, bukan parameter matematika.</p></div>
+     <div><h3>Jenis metodologi</h3><p class="text-sm">Pilih bentuk aturan yang ingin digunakan. Penjelasan tiap pilihan ada pada bagian 5.</p></div>
+     <div><h3>Sumber minimum dan maksimum</h3><p class="text-sm">Batas bawah dan atas pada skala nilai asal. Misalnya jika skala asal 0–100, isi 0 dan 100. Jangan isi nilai minimum dan maksimum dari hasil yang diinginkan di sini.</p></div>
+     <div><h3>Target minimum dan maksimum</h3><p class="text-sm">Batas bawah dan atas pada skala hasil. Misalnya Anda ingin hasil berada pada skala 1–4, isi 1 dan 4. Target bukan nilai siswa tertentu.</p></div>
+     <div><h3>Arah: Ascending / Descending</h3><p class="text-sm"><b>Ascending:</b> nilai sumber paling rendah dipasangkan dengan target paling rendah; nilai sumber paling tinggi dipasangkan dengan target paling tinggi. <b>Descending:</b> pasangan dibalik; sumber paling rendah dipasangkan dengan target paling tinggi, dan sebaliknya. Pilih berdasarkan arti skala, bukan selera.</p></div>
+     <div><h3>Presisi desimal</h3><p class="text-sm">Jumlah angka di belakang koma pada hasil akhir. Isi 2 untuk dua angka desimal (misalnya 87,35), atau 0 jika ingin bilangan bulat. Ini hanya mengatur tampilan/pembulatan hasil, bukan ketelitian sumber aslinya.</p></div>
+     <div><h3>Sumber / referensi metodologi</h3><p class="text-sm">Tuliskan URL, judul dokumen, regulasi, nama lembaga, atau keterangan asal aturan. Jika aturan hanya simulasi pribadi, tulis dengan jujur bahwa itu simulasi atau asumsi sendiri.</p></div>
+    </div>
+   </section>
+
+   <section id="methods" class="guide-card">
+    <h2 class="text-2xl font-extrabold">5. Delapan jenis metodologi: pilih yang mana?</h2>
+    <p class="mt-3">Daftar pilihan ini bukan delapan tingkat kesulitan. Setiap metode menyelesaikan bentuk masalah yang berbeda.</p>
+    <div class="mt-4 space-y-3">
+     <details open class="rounded-xl border p-4"><summary class="font-extrabold">1. Linear / proportional <span class="pill ml-2">Dua rentang</span></summary><p class="mt-2 text-sm">Gunakan jika seluruh rentang nilai dianggap bergerak secara proporsional. Anda hanya perlu batas minimum dan maksimum sumber serta target. Contoh latihan: 0–100 dipetakan ke 0–4. Metode ini menganggap jarak antarangka memiliki hubungan yang seragam.</p><p class="mt-2 text-sm"><b>Jangan gunakan</b> jika aturan resmi memakai tabel huruf, kelompok interval, atau titik acuan yang tidak membentuk garis lurus.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">2. Anchored (dua atau lebih titik) <span class="pill ml-2">Titik patokan</span></summary><p class="mt-2 text-sm">Gunakan jika Anda mengetahui beberapa pasangan nilai yang sudah ditentukan. Contoh: sumber 0 menjadi target 40; sumber 60 menjadi target 70; sumber 100 menjadi target 100. Aplikasi menghitung nilai di antara dua titik dengan interpolasi garis lurus.</p><p class="mt-2 text-sm">Minimal dua titik. Nilai sumber pada setiap titik harus berbeda. Nilai input juga harus berada dalam rentang Source minimum–maksimum yang Anda isi.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">3. Multi-point interpolation <span class="pill ml-2">Banyak titik</span></summary><p class="mt-2 text-sm">Gunakan ketika hubungan sumber dan target ditentukan oleh beberapa titik patokan. Tambahkan pasangan source dan target untuk setiap titik. Nilai di antara dua titik dihitung mengikuti garis lurus yang menghubungkan keduanya.</p><p class="mt-2 text-sm">Dalam mesin saat ini, metode ini menggunakan interpolasi linear antar titik seperti Anchored. Perbedaannya terutama pada nama/struktur aturan yang disimpan.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">4. Piecewise (per segmen) <span class="pill ml-2">Aturan per bagian</span></summary><p class="mt-2 text-sm">Gunakan jika skala perlu dibagi menjadi beberapa segmen dengan kemiringan berbeda. Masukkan titik awal dan akhir setiap segmen sebagai pasangan source–target. Aplikasi menginterpolasi di antara titik yang berdekatan.</p><p class="mt-2 text-sm">Contoh latihan: rentang 0–50 dapat memiliki perubahan yang berbeda dari rentang 50–100. Secara teknis, mesin saat ini juga menghitungnya melalui interpolasi linear antar titik, sehingga titik-titik yang Anda masukkan menentukan bentuk setiap segmen.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">5. Direct mapping / lookup table <span class="pill ml-2">Pasangan pasti</span></summary><p class="mt-2 text-sm">Gunakan jika setiap nilai/kategori memiliki hasil yang sudah ditentukan. Sangat cocok untuk nilai huruf seperti A, B, C atau kategori tertentu. Contoh latihan: A → 95, B → 85, C → 75. Masukkan tabel dalam format JSON.</p><p class="mt-2 text-sm">Nilai yang dimasukkan harus cocok dengan salah satu kunci tabel. Jika nilai tidak ada di tabel, aplikasi tidak menebak hasilnya.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">6. Interval / range mapping <span class="pill ml-2">Kelompok rentang</span></summary><p class="mt-2 text-sm">Gunakan jika semua nilai dalam satu rentang mendapat hasil target yang sama. Contoh latihan: 0–59 menjadi 50; 60–79 menjadi 70; 80–100 menjadi 90. Setiap interval diisi dengan batas bawah, batas atas, dan target.</p><p class="mt-2 text-sm">Hindari interval yang tumpang tindih. Pastikan tidak ada celah nilai yang tidak sengaja tertinggal. Batas bawah dan atas dihitung inklusif.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">7. Custom mathematical formula <span class="pill ml-2">Rumus khusus</span></summary><p class="mt-2 text-sm">Gunakan jika aturan dapat ditulis sebagai rumus matematika. Anda perlu memahami arti setiap variabel dan memastikan rumus aman pada seluruh rentang nilai. Ini bukan tempat untuk menempelkan kode Python atau JavaScript.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">8. Weighted components <span class="pill ml-2">Nilai berbobot</span></summary><p class="mt-2 text-sm">Gunakan untuk menghitung gabungan beberapa komponen yang memiliki bobot berbeda, misalnya tugas 40% dan ujian 60%. Ini menghitung rata-rata tertimbang, bukan menerjemahkan skala negara secara otomatis.</p></details>
+    </div>
+   </section>
+
+   <section id="linear" class="guide-card">
+    <h2 class="text-2xl font-extrabold">6. Contoh mengisi Linear dari awal</h2>
+    <p class="mt-3">Ini contoh latihan agar Anda memahami kolom. Angka berikut bukan standar resmi negara mana pun.</p>
+    <ol class="mt-3 list-decimal space-y-2 pl-5"><li>Pilih <b>Linear / proportional</b>.</li><li>Isi Source minimum = <b>0</b> dan Source maksimum = <b>100</b>.</li><li>Isi Target minimum = <b>1</b> dan Target maksimum = <b>4</b>.</li><li>Pilih <b>Ascending</b> jika nilai yang lebih tinggi harus menghasilkan nilai target lebih tinggi.</li><li>Isi Presisi desimal = <b>2</b>.</li><li>Masukkan sampel: <b>0, 25, 50, 75, 100</b>, lalu klik Preview sampel.</li></ol>
+    <table class="guide-table mt-4"><thead><tr><th>Nilai sumber</th><th>Hasil target perkiraan</th></tr></thead><tbody><tr><td>0</td><td>1.00</td></tr><tr><td>25</td><td>1.75</td></tr><tr><td>50</td><td>2.50</td></tr><tr><td>75</td><td>3.25</td></tr><tr><td>100</td><td>4.00</td></tr></tbody></table>
+    <div class="tip mt-4"><b>Ingat:</b> Target 1–4 berarti hasil terendah adalah 1 dan tertinggi adalah 4. Ini tidak berarti nilai 1 otomatis “gagal” atau nilai 4 otomatis “A”. Arti akademiknya tetap mengikuti kebijakan yang Anda jadikan sumber.</div>
+   </section>
+
+   <section id="anchors" class="guide-card">
+    <h2 class="text-2xl font-extrabold">7. Cara mengisi titik acuan</h2>
+    <p class="mt-3">Untuk Anchored, Multi-point, dan Piecewise, Anda akan melihat kotak JSON berisi daftar titik. Setiap titik mempunyai dua angka:</p>
+    <ul class="mt-3 list-disc space-y-1 pl-5"><li><b>source:</b> nilai pada sistem asal.</li><li><b>target:</b> nilai pasangannya pada sistem tujuan.</li></ul>
+    <div class="example mt-4">[
+  {"source": 0, "target": 40},
+  {"source": 60, "target": 70},
+  {"source": 80, "target": 85},
+  {"source": 100, "target": 100}
+]</div>
+    <p class="mt-3">Contoh di atas berarti nilai sumber 60 tepat menjadi 70. Nilai sumber 70 berada di antara titik (60,70) dan (80,85), sehingga hasilnya dihitung di antara target 70 dan 85.</p>
+    <div class="warn mt-4"><b>Jangan mengubah tanda kutip, kurung kurawal, koma, atau nama source/target.</b> Jika format JSON salah, preview akan menampilkan pesan kesalahan. Ubah angka saja jika Anda belum terbiasa dengan JSON.</div>
+    <h3 class="mt-5 text-lg">Apa itu extrapolation?</h3>
+    <p class="mt-2 text-sm">Interpolasi menghitung nilai yang berada di antara titik yang sudah diketahui. Extrapolation memperkirakan nilai di luar titik pertama atau terakhir. Centang opsi ini hanya jika Anda memang ingin aplikasi memperkirakan nilai di luar titik acuan. Hasil extrapolation lebih berisiko karena tidak didukung titik pembanding langsung.</p>
+   </section>
+
+   <section id="table" class="guide-card">
+    <h2 class="text-2xl font-extrabold">8. Direct mapping dan Interval</h2>
+    <div class="grid gap-4 md:grid-cols-2">
+     <div class="rounded-xl border p-4"><h3>Direct mapping / lookup table</h3><p class="mt-2 text-sm">Satu kategori cocok dengan satu hasil tertentu. Contoh JSON:</p><div class="example mt-3">{
+  "A": 95,
+  "B": 85,
+  "C": 75,
+  "D": 65,
+  "F": 50
+}</div><p class="mt-2 text-sm">Jika input A, hasilnya 95. Jika input B, hasilnya 85. Jika input E tidak ada dalam tabel, aplikasi akan memberi pesan bahwa nilai tidak ditemukan.</p></div>
+     <div class="rounded-xl border p-4"><h3>Interval / range mapping</h3><p class="mt-2 text-sm">Beberapa nilai angka dikelompokkan ke dalam rentang yang memiliki target tetap. Contoh JSON:</p><div class="example mt-3">[
+  {"min": 0, "max": 59, "target": 50},
+  {"min": 60, "max": 79, "target": 70},
+  {"min": 80, "max": 100, "target": 90}
+]</div><p class="mt-2 text-sm">Nilai 55 menghasilkan 50; nilai 75 menghasilkan 70; nilai 90 menghasilkan 90.</p></div>
+    </div>
+    <div class="warn mt-4">Untuk interval, batas termasuk di dalam rentang. Jangan membuat dua interval yang sama-sama mencakup nilai 60, misalnya 0–60 dan 60–80. Itu akan dianggap tumpang tindih.</div>
+   </section>
+
+   <section id="formula" class="guide-card">
+    <h2 class="text-2xl font-extrabold">9. Custom mathematical formula: menulis rumus</h2>
+    <p class="mt-3">Pilih metode ini hanya jika Anda memiliki rumus yang jelas. Kolom rumus menerima ekspresi matematika terbatas, bukan instruksi bahasa sehari-hari dan bukan kode Python bebas.</p>
+    <h3 class="mt-4">Variabel yang tersedia</h3>
+    <table class="guide-table mt-3"><thead><tr><th>Variabel</th><th>Artinya</th></tr></thead><tbody><tr><td><code>A</code> atau <code>x</code></td><td>Nilai yang sedang dikonversi</td></tr><tr><td><code>min</code></td><td>Source minimum</td></tr><tr><td><code>max</code></td><td>Source maksimum</td></tr><tr><td><code>pass</code></td><td>Batas lulus yang Anda masukkan</td></tr><tr><td><code>target_min</code></td><td>Target minimum</td></tr><tr><td><code>target_max</code></td><td>Target maksimum</td></tr></tbody></table>
+    <h3 class="mt-4">Operator dan fungsi</h3>
+    <table class="guide-table mt-3"><thead><tr><th>Penulisan</th><th>Arti</th></tr></thead><tbody><tr><td><code>+</code>, <code>-</code></td><td>Tambah dan kurang</td></tr><tr><td><code>*</code>, <code>/</code></td><td>Kali dan bagi</td></tr><tr><td><code>**</code> atau <code>^</code></td><td>Pangkat</td></tr><tr><td><code>%</code></td><td>Sisa pembagian</td></tr><tr><td><code>abs()</code></td><td>Nilai absolut</td></tr><tr><td><code>min()</code>, <code>max()</code></td><td>Nilai terkecil / terbesar</td></tr><tr><td><code>round()</code></td><td>Pembulatan</td></tr><tr><td><code>sqrt()</code></td><td>Akar kuadrat</td></tr><tr><td><code>log()</code>, <code>ln()</code></td><td>Logaritma basis 10 / natural</td></tr><tr><td><code>exp()</code>, <code>floor()</code>, <code>ceil()</code></td><td>Eksponensial, pembulatan ke bawah, ke atas</td></tr></tbody></table>
+    <h3 class="mt-4">Contoh rumus</h3>
+    <div class="example mt-3">75 + (A - pass) / (max - pass) * 25</div>
+    <p class="mt-2 text-sm">Contoh ini menggunakan nilai input A, batas lulus pass, dan maksimum sumber max. Jangan menyalin rumus ini begitu saja untuk kebutuhan nyata; pahami dahulu apa yang ingin dicapai dan pastikan penyebut tidak menjadi nol.</p>
+    <div class="warn mt-4">Rumus tidak boleh membagi dengan nol. Hindari rumus yang menghasilkan angka tak hingga atau nilai yang tidak masuk akal. Uji beberapa nilai di bawah, tepat pada, dan di atas batas lulus.</div>
+   </section>
+
+   <section id="weighted" class="guide-card">
+    <h2 class="text-2xl font-extrabold">10. Weighted components: menghitung nilai berbobot</h2>
+    <p class="mt-3">Metode ini menggabungkan beberapa komponen nilai. Misalnya tugas mempunyai bobot 40% dan ujian 60%.</p>
+    <div class="example mt-3">[
+  {"value": 80, "weight": 40},
+  {"value": 90, "weight": 60}
+]</div>
+    <p class="mt-3">Perhitungannya: (80 × 40 + 90 × 60) ÷ (40 + 60) = 86.</p>
+    <p class="mt-2 text-sm">Bobot tidak wajib ditulis sebagai angka desimal. 40 dan 60 maupun 0.4 dan 0.6 memberikan proporsi yang sama. Total bobot harus lebih dari nol dan bobot tidak boleh negatif.</p>
+    <div class="warn mt-3">Weighted menghitung rata-rata tertimbang dari nilai komponen yang Anda masukkan. Metode ini bukan konversi otomatis antarnegara dan tidak menggunakan kolom Source/Target minimum-maksimum.</div>
+   </section>
+
+   <section id="preview" class="guide-card">
+    <h2 class="text-2xl font-extrabold">11. Preview sampel: jangan dilewati</h2>
+    <p class="mt-3">Conversion Playground dipakai untuk mencoba beberapa nilai sebelum batch. Pisahkan setiap sampel dengan koma.</p>
+    <p class="mt-2 text-sm">Contoh: <code>0, 25, 50, 75, 100</code>. Klik <b>Preview sampel</b>, lalu periksa tabel hasil.</p>
+    <h3 class="mt-4">Nilai apa saja yang sebaiknya diuji?</h3>
+    <ul class="mt-2 list-disc space-y-2 pl-5"><li>Nilai paling rendah yang mungkin muncul.</li><li>Nilai paling tinggi yang mungkin muncul.</li><li>Nilai tengah, misalnya 50 jika rentangnya 0–100.</li><li>Nilai tepat di batas lulus atau batas interval.</li><li>Nilai sedikit di bawah dan di atas batas kategori.</li><li>Nilai yang tidak seharusnya diterima, untuk memastikan aplikasi menolaknya dengan benar.</li></ul>
+    <p class="mt-3 text-sm">Jika muncul ERROR, baca pesannya. Periksa apakah nilai berada di luar rentang, tabel belum memiliki kategori tersebut, JSON salah, interval tumpang tindih, atau rumus tidak valid.</p>
+   </section>
+
+   <section id="batch" class="guide-card">
+    <h2 class="text-2xl font-extrabold">12. Batch conversion: memasukkan banyak nilai</h2>
+    <p class="mt-3">Setelah aturan lolos preview, isi identitas peserta didik dan daftar mata pelajaran.</p>
+    <h3 class="mt-4">Nama peserta didik</h3><p class="mt-1 text-sm">Nama ini ditampilkan pada laporan. Periksa ejaan sebelum ekspor.</p>
+    <h3 class="mt-4">Sekolah / institusi asal</h3><p class="mt-1 text-sm">Opsional. Isi nama sekolah atau universitas yang menerbitkan nilai.</p>
+    <h3 class="mt-4">Format daftar nilai</h3><p class="mt-1 text-sm">Satu mata pelajaran per baris. Pisahkan nama mata pelajaran dan nilai dengan tanda garis tegak <code>|</code> (vertical bar).</p>
+    <div class="example mt-3">Mathematics|85
+Science|90
+History|A</div>
+    <p class="mt-3 text-sm">Jangan gunakan koma untuk memisahkan nama dan nilai. Jangan menghilangkan tanda <code>|</code>. Nilai dapat berupa angka atau teks kategori, tetapi teks seperti A hanya dapat diproses jika metode yang dipilih mendukungnya, misalnya lookup table.</p>
+    <div class="tip mt-4"><b>Contoh satu baris:</b> <code>Mathematics|85</code> artinya nama mata pelajaran Mathematics dan nilai asal 85.</div>
+    <p class="mt-3 text-sm">Klik <b>Hitung batch dengan Python</b>. Hasil setiap mata pelajaran akan tampil di tabel. Baris yang gagal akan diberi ERROR; perbaiki aturan atau data tersebut sebelum menggunakan laporan.</p>
+   </section>
+
+   <section id="pdf" class="guide-card">
+    <h2 class="text-2xl font-extrabold">13. Membuat laporan PDF atau Word</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-5"><li>Isi nama peserta didik dan sekolah/institusi jika diperlukan.</li><li>Jalankan batch conversion.</li><li>Periksa nama, negara, jenjang, metodologi, sumber, dan setiap nilai hasil.</li><li>Pastikan tidak ada baris ERROR yang belum diselesaikan.</li><li>Setelah laporan muncul, gunakan tombol ekspor PDF atau Word pada area hasil dokumen.</li><li>Buka file hasil ekspor dan periksa kembali tata letak, identitas, serta angka-angkanya.</li></ol>
+    <p class="mt-3 text-sm">Laporan manual mencantumkan bahwa aturan berasal dari input pengguna dan belum diverifikasi secara independen. Jangan mengubah atau menghapus catatan tersebut jika laporan akan dibagikan agar pembaca memahami status hasilnya.</p>
+    <div class="warn mt-4">PDF/Word adalah laporan hasil perhitungan, bukan ijazah, transkrip resmi, surat penyetaraan, atau keputusan dari Kemendikdasmen/universitas.</div>
+   </section>
+
+   <section id="save" class="guide-card">
+    <h2 class="text-2xl font-extrabold">14. Menyimpan dan memindahkan aturan</h2>
+    <div class="space-y-3 mt-4">
+     <div><h3>Simpan aturan di browser</h3><p class="text-sm">Menyimpan konfigurasi aturan pada browser/perangkat yang sedang digunakan. Ini bukan penyimpanan akun online dan tidak otomatis muncul di komputer atau browser lain.</p></div>
+     <div><h3>Ekspor aturan JSON</h3><p class="text-sm">Mengunduh file aturan agar bisa disimpan sebagai cadangan atau dipindahkan ke perangkat lain.</p></div>
+     <div><h3>Impor aturan JSON</h3><p class="text-sm">Memuat kembali file aturan yang sebelumnya diekspor. Setelah impor, periksa semua kolom dan jalankan preview lagi.</p></div>
+    </div>
+    <div class="tip mt-4"><b>Kebiasaan baik:</b> beri nama file JSON dengan negara, jenjang, dan versi, misalnya <code>DE_SMA_rule_v1.json</code>. Catat sumber dan tanggal pemeriksaan di dokumen pendamping.</div>
+   </section>
+
+   <section id="troubleshoot" class="guide-card">
+    <h2 class="text-2xl font-extrabold">15. Jika terjadi masalah</h2>
+    <div class="space-y-3 mt-4">
+     <details class="rounded-xl border p-4"><summary class="font-bold">Preview mengatakan Python runtime belum siap</summary><p class="mt-2 text-sm">Tunggu beberapa saat sampai pustaka Python selesai dimuat. Pastikan koneksi internet aktif, lalu muat ulang halaman jika tetap tidak siap.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-bold">Nilai berada di luar rentang</summary><p class="mt-2 text-sm">Periksa Source minimum dan maksimum. Pastikan Anda memasukkan batas skala asal, bukan batas target. Jangan memperbesar rentang hanya untuk menghilangkan pesan error jika tidak sesuai dengan sumber.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-bold">Nilai tidak ditemukan di tabel</summary><p class="mt-2 text-sm">Periksa apakah nilai input sama dengan salah satu kunci di lookup table. Misalnya tabel memiliki A, B, C tetapi inputnya A+; aplikasi tidak otomatis menganggap A+ sama dengan A.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-bold">JSON tidak bisa dibaca</summary><p class="mt-2 text-sm">Pastikan tanda kutip menggunakan kutip ganda, setiap item dipisahkan koma, dan kurung siku/kurawal berpasangan. Jangan menambahkan koma setelah item terakhir.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-bold">Interval tumpang tindih</summary><p class="mt-2 text-sm">Pastikan satu nilai hanya masuk ke satu interval. Contoh aman: 0–59, 60–79, 80–100. Contoh bermasalah: 0–60 dan 60–80 karena angka 60 masuk ke dua interval.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-bold">Hasil rumus error atau tidak masuk akal</summary><p class="mt-2 text-sm">Periksa nama variabel, tanda kurung, pembagian dengan nol, serta apakah rumus sesuai rentang yang diuji. Uji nilai kecil, batas, dan besar satu per satu.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-bold">Tombol ekspor tidak muncul</summary><p class="mt-2 text-sm">Pastikan batch conversion sudah dijalankan. Jika belum muncul juga, muat ulang halaman dan coba lagi setelah runtime siap.</p></details>
+    </div>
+   </section>
+
+   <section id="glossary" class="guide-card">
+    <h2 class="text-2xl font-extrabold">16. Kamus istilah</h2>
+    <table class="guide-table mt-4"><thead><tr><th>Istilah</th><th>Bahasa sederhana</th></tr></thead><tbody>
+     <tr><td>Source</td><td>Skala atau nilai asal</td></tr><tr><td>Target</td><td>Skala atau nilai tujuan</td></tr><tr><td>Ascending</td><td>Nilai asal naik, nilai hasil juga naik</td></tr><tr><td>Descending</td><td>Nilai asal naik, nilai hasil justru turun</td></tr><tr><td>Anchor</td><td>Titik pasangan nilai yang dijadikan patokan</td></tr><tr><td>Interpolation</td><td>Memperkirakan nilai di antara dua titik yang diketahui</td></tr><tr><td>Extrapolation</td><td>Memperkirakan nilai di luar titik acuan yang diketahui</td></tr><tr><td>Lookup table</td><td>Daftar pasangan nilai/kategori dan hasil yang sudah ditentukan</td></tr><tr><td>Interval</td><td>Kelompok rentang nilai</td></tr><tr><td>Weighted</td><td>Perhitungan gabungan dengan bobot berbeda</td></tr><tr><td>Precision</td><td>Jumlah angka di belakang koma</td></tr><tr><td>JSON</td><td>Format teks terstruktur untuk menyimpan aturan</td></tr>
+    </tbody></table>
+   </section>
+
+   <section id="limits" class="guide-card border-amber-200 bg-amber-50">
+    <h2 class="text-2xl font-extrabold text-amber-950">17. Batasan dan tanggung jawab pengguna</h2>
+    <p class="mt-3 text-sm text-amber-950">Konversi nilai lintas negara tidak selalu dapat diselesaikan dengan satu rumus matematika. Sistem pendidikan, jenis sekolah, mata pelajaran, jenjang, tahun akademik, dan kebijakan institusi dapat memengaruhi cara nilai ditafsirkan.</p>
+    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-amber-950"><li>Gunakan dokumen resmi atau sumber yang dapat ditelusuri jika hasil akan dipakai untuk keperluan formal.</li><li>Jangan menganggap contoh angka pada tutorial sebagai standar negara tertentu.</li><li>Periksa apakah aturan berlaku untuk jenjang dan institusi yang tepat.</li><li>Aturan yang dibuat sendiri tetap berstatus belum terverifikasi.</li><li>Keputusan penerimaan, penyetaraan, atau pengakuan nilai tetap berada pada institusi/otoritas yang berwenang.</li></ul>
+    <p class="mt-3 text-sm font-semibold text-amber-950">Aplikasi ini adalah alat bantu perhitungan dan eksplorasi. Hasilnya bukan keputusan resmi pemerintah atau lembaga pendidikan.</p>
+   </section>
+
+   <div class="flex flex-wrap gap-3"><a href="./index.html" class="rounded-xl border bg-white px-5 py-3 text-sm font-bold hover:bg-slate-50">← Kembali ke Country Library</a><a href="./convert.html" class="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800">Buka Manual Mode →</a></div>
+  </div>
+ </div>
+</main>
+<footer class="mt-12 border-t bg-white"><div class="mx-auto max-w-7xl px-4 py-7 text-xs text-slate-500 sm:px-6">Grade Conversion · Panduan pengguna Manual Mode · Contoh angka hanya untuk pembelajaran, bukan standar resmi.</div></footer>
+</body>
+</html>
