@@ -48,7 +48,11 @@ def _expr(node: ast.AST, vars: dict[str, float]) -> float:
             out = a/b
         elif isinstance(node.op, ast.Pow):
             if abs(b) > 12: raise ManualRuleError("Pangkat terlalu besar (maksimum absolut 12).")
-            out = a**b
+            try: out = a**b
+            except (OverflowError, ValueError, ZeroDivisionError):
+                raise ManualRuleError("Operasi pangkat menghasilkan nilai yang tidak valid atau terlalu besar.") from None
+            if isinstance(out, complex):
+                raise ManualRuleError("Hasil pangkat tidak boleh berupa bilangan kompleks.")
         else:
             if b == 0: raise ManualRuleError("Modulo dengan nol.")
             out = a%b
@@ -95,13 +99,28 @@ def convert(value: Any, rule: dict) -> dict:
     kind = str(rule.get("kind", "linear"))
     a = None if kind == "table" else _number(value, "Nilai asal")
     source = str(rule.get("source") or "Aturan manual pengguna")
-    precision = int(rule.get("precision", 2))
+    raw_precision = rule.get("precision", 2)
+    try:
+        if isinstance(raw_precision, bool): raise ValueError
+        precision = int(raw_precision)
+        if str(raw_precision).strip() not in (str(precision), f"{precision}.0") and not isinstance(raw_precision, int):
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        raise ManualRuleError("Presisi harus berupa bilangan bulat 0–8.") from None
     if not 0 <= precision <= 8: raise ManualRuleError("Presisi harus 0–8 desimal.")
     variables = {"A":a, "x":a}
     if kind == "table":
         table = rule.get("table") or {}
+        if not isinstance(table, dict) or not table:
+            raise ManualRuleError("Tabel konversi belum diisi atau formatnya tidak valid.")
         key = str(value).strip()
-        if key not in table: key = str(int(a)) if a.is_integer() else key
+        if key not in table:
+            try:
+                numeric_value = float(value)
+                if math.isfinite(numeric_value) and numeric_value.is_integer():
+                    key = str(int(numeric_value))
+            except (TypeError, ValueError, OverflowError):
+                pass
         if key not in table: raise ManualRuleError(f"Nilai '{value}' tidak ditemukan di tabel.")
         result = _number(table[key], "Nilai target")
         formula = f"Tabel: {key} → {result}"
@@ -191,7 +210,8 @@ def convert(value: Any, rule: dict) -> dict:
         formula = "Rata-rata tertimbang"
     else:
         raise ManualRuleError(f"Jenis aturan belum didukung: {kind}")
-    if not math.isfinite(result): raise ManualRuleError("Hasil tidak finite.")
+    if isinstance(result, bool) or not isinstance(result, (int, float)) or not math.isfinite(result):
+        raise ManualRuleError("Hasil harus berupa angka riil yang finite.")
     return {"nilai_asli":value,"nilai_konversi":float(Decimal(str(result)).quantize(Decimal(1).scaleb(-precision), rounding=ROUND_HALF_UP)),"metode":"manual_"+kind,
             "rumus":formula,"status_metodologi":"manual_tidak_terverifikasi","sumber":source,
             "precision":precision,"rule_kind":kind}
