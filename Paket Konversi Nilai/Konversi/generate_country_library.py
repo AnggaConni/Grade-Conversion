@@ -65,7 +65,7 @@ def generate():
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     data = {"count":len(countries),"countries":countries,
             "status_legend":{"draft":"Masih disusun","pending_approval":"Menunggu persetujuan","verified":"Telah diverifikasi","rejected":"Tidak disetujui","archived":"Tidak lagi digunakan"}}
-    OUTPUT.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    OUTPUT.write_text(json.dumps(data,ensure_ascii=False,indent=2,default=str)+"\n",encoding="utf-8")
     print(f"Generated {OUTPUT} with {len(countries)} countries.")
 
 if __name__ == "__main__":
