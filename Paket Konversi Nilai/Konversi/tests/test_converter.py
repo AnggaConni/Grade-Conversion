@@ -76,6 +76,17 @@ class GradeConversionTests(unittest.TestCase):
         self.assertEqual(result["nilai_konversi"], 90.62)
         self.assertTrue(result["lulus"])
 
+    def test_manual_proportional_descending_scale(self):
+        result = self.engine.konversi_manual(
+            "XX", "SMA", 1,
+            {
+                "method": "proportional",
+                "scale": {"min": 1, "max": 5, "direction": "desc"},
+                "target": {"min": 0, "max": 100}
+            }
+        )
+        self.assertEqual(result["nilai_konversi"], 100)
+
     def test_manual_conversion_rejects_out_of_range(self):
         with self.assertRaises(ValueError):
             self.engine.konversi_manual(
