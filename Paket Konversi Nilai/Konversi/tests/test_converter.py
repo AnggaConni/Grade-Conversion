@@ -41,6 +41,51 @@ class GradeConversionTests(unittest.TestCase):
         self.assertIsNone(result["lulus"])
         self.assertEqual(result["status_kelulusan"], "tidak_ditetapkan")
 
+    def test_empty_yaml_directory_allows_manual_mode(self):
+        with tempfile.TemporaryDirectory() as empty_dir:
+            engine = Konverter(empty_dir)
+            result = engine.konversi_manual(
+                "XX", "SMA", 85,
+                {
+                    "method": "proportional",
+                    "scale": {"min": 0, "max": 100},
+                    "target": {"min": 0, "max": 100}
+                }
+            )
+            self.assertEqual(result["nilai_konversi"], 85)
+            self.assertEqual(result["status_metodologi"], "manual_tidak_terverifikasi")
+
+    def test_manual_table_conversion(self):
+        result = self.engine.konversi_manual(
+            "XX", "SMA", "A",
+            {"method": "table", "table": {"A": 95, "B": 85, "C": 75}}
+        )
+        self.assertEqual(result["nilai_konversi"], 95)
+        self.assertEqual(result["metode"], "manual_table")
+
+    def test_manual_anchored_conversion(self):
+        result = self.engine.konversi_manual(
+            "XX", "SMA", 85,
+            {
+                "method": "anchored",
+                "scale": {"min": 0, "max": 100, "pass": 60, "direction": "asc"},
+                "target": {"min": 0, "max": 100, "pass": 75}
+            }
+        )
+        self.assertEqual(result["nilai_konversi"], 90.62)
+        self.assertTrue(result["lulus"])
+
+    def test_manual_conversion_rejects_out_of_range(self):
+        with self.assertRaises(ValueError):
+            self.engine.konversi_manual(
+                "XX", "SMA", 120,
+                {
+                    "method": "proportional",
+                    "scale": {"min": 0, "max": 100},
+                    "target": {"min": 0, "max": 100}
+                }
+            )
+
     def test_unknown_band_is_rejected(self):
         with self.assertRaises(ValueError):
             self.engine.konversi("GB", "SMA", "Z")
