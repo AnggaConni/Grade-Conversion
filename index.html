@@ -251,7 +251,7 @@
                 <div>
                     <h1 class="text-xl font-extrabold leading-tight tracking-wide">E-Layanan Konversi Penilaian</h1>
                     <p class="text-blue-100 text-xs flex items-center gap-1.5">
-                        <i class="ph ph-sparkle"></i> Kemendikdasmen · Transfer Nilai Bertenaga AI
+                        <i class="ph ph-sparkle"></i> Smart Document · Python Conversion Engine
                     </p>
                 </div>
             </div>
@@ -377,7 +377,7 @@
                     <i class="ph ph-files text-6xl text-blue-300"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-600 mb-2">Area Tinjauan Dokumen</h3>
-                <p class="text-sm max-w-md text-slate-500">Hasil konversi akan ditampilkan di sini dalam format Surat Keterangan resmi (Kertas A4). Unggah ijazah dari banyak siswa sekaligus — sistem akan memisahkannya ke beberapa halaman.</p>
+                <p class="text-sm max-w-md text-slate-500">Hasil ekstraksi dan konversi akan ditampilkan di sini. Periksa kembali data dan metodologi sebelum digunakan. Unggah ijazah dari banyak siswa sekaligus — sistem akan memisahkannya ke beberapa halaman.</p>
                 <div class="flex flex-wrap items-center justify-center gap-2 mt-5 text-xs">
                     <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-globe-hemisphere-west text-blue-500"></i> 16 Negara Referensi</span>
                     <span class="bg-white border border-slate-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm"><i class="ph ph-scales text-indigo-500"></i> Skala 0–100</span>
@@ -816,108 +816,8 @@
             content.classList.add('scale-95');
         };
 
-        // ==========================================
-        // Core Logic: AI Processing
-        // ==========================================
-        elements.processBtn.addEventListener('click', async () => {
-            const apiKey = elements.apiKey.value.trim();
-            if (!apiKey) {
-                showToast("Harap masukkan Gemini API Key di pojok kanan atas.", true);
-                elements.apiKey.focus();
-                return;
-            }
-
-            showLoading();
-            elements.processBtn.disabled = true;
-            elements.clearBtn.disabled = true;
-
-            try {
-                const imageParts = state.files.map(file => ({ inlineData: { data: file.dataUrl.split(',')[1], mimeType: file.type || 'image/jpeg' } }));
-
-                const systemPrompt = `
-Anda adalah Tim Ahli Evaluator Akademik di Kementerian Pendidikan Dasar dan Menengah (Kemendikdasmen) Republik Indonesia.
-Tugas Anda: Menganalisis transkrip rapor luar negeri, mendeteksi sistem penilaian asal, dan melakukan konversi ke sistem pendidikan nasional (skala 0-100).
-PERHATIAN: Pengguna mungkin mengunggah BEBERAPA transkrip dari BEBERAPA SISWA BERBEDA sekaligus. Deteksi masing-masing siswa dan buatkan hasil konversinya.
-
-REFERENSI UTAMA PENGETAHUAN ANDA:
-Gunakan basis pengetahuan dari dokumen resmi Kemdikbud "Sistem Pendidikan Dasar dan Menengah di 16 Negara" untuk memahami konteks negara asal.
-- Terjemahkan nomenklatur mata pelajaran asing ke standar Indonesia (contoh: "Wiskunde" -> Matematika, "Science" -> IPA).
-
-PEDOMAN KONVERSI KE SKALA 0-100:
-1. Identifikasi Sistem Asal: Deteksi apakah rapor menggunakan skala GPA 4.0, Persentase 0-100, Huruf (A-F), Skala 1-10, dll.
-2. Aturan Dasar:
-   - Predikat: 91-100 (Sangat Baik), 71-90 (Baik), 51-70 (Cukup), < 50 (Kurang).
-   - Skala Huruf: A/A+ (91-100), B/B+ (81-90), C/C+ (71-80), D (61-70), E/F (<60).
-3. Narasi: Buat paragraf formal tentang kesimpulan evaluasi.
-
-FORMAT OUTPUT WAJIB (JSON Valid Saja). Kembalikan dalam bentuk ARRAY "hasil_konversi":
-{
-  "hasil_konversi": [
-    {
-      "informasi_siswa": {
-        "nama": "String",
-        "asal_sekolah": "String",
-        "negara": "String",
-        "sistem_nilai_asli": "String pendek (contoh: 'Skala 1-10', 'GPA 4.0')"
-      },
-      "tabel_konversi": [
-        {
-          "mata_pelajaran": "Nomenklatur Indonesia",
-          "nilai_asli": "Nilai di dokumen",
-          "nilai_konversi_100": Integer,
-          "predikat": "Sangat Baik / Baik / Cukup / Kurang"
-        }
-      ],
-      "narasi_laporan": "Paragraf formal."
-    }
-  ]
-}`;
-
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-                const payload = {
-                    contents: [{ parts: [{ text: systemPrompt }, ...imageParts] }],
-                    generationConfig: { responseMimeType: "application/json" }
-                };
-
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error?.message || `HTTP Error ${response.status}`);
-                }
-
-                const data = await response.json();
-
-                // 1. Validasi jika AI gagal membalas (mencegah error undefined jika terblokir filter)
-                if (!data.candidates || data.candidates.length === 0) {
-                    throw new Error("Respon AI kosong atau terblokir filter keamanan.");
-                }
-
-                let rawText = data.candidates[0].content.parts[0].text;
-
-                // 2. Bersihkan pembungkus markdown (```json dan ```) yang bikin script nyangkut
-                rawText = rawText.replace(/```json/gi, '').replace(/```/gi, '').trim();
-
-                const resultObj = JSON.parse(rawText);
-
-                // Render behind overlay, then finish animation to reveal
-                renderResults(resultObj);
-                finishLoading(() => showToast("Dokumen Berhasil Dibuat!"));
-
-            } catch (error) {
-                console.error("AI Error:", error);
-                hideLoading();
-                showToast(`Gagal: ${error.message}`, true);
-                elements.emptyState.classList.remove('hidden');
-            } finally {
-                elements.processBtn.disabled = false;
-                elements.clearBtn.disabled = false;
-            }
-        });
+        // Legacy AI-as-calculator handler removed.
+        // modes.js now extracts transcript data only and delegates all calculations to Python.
 
         // ==========================================
         // Render Data to A4 UI + Summary Dashboard
