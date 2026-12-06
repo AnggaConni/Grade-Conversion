@@ -1,3 +1,11 @@
+metadata:
+  methodology_name: "SA Grade Conversion"
+  version: "1.0"
+  status: pending_approval
+  prepared_by: Kemendikdasmen
+  verified_by: null
+  sources:
+    - "World Population Review"
 country: SA
 name: Arab Saudi
 levels:
