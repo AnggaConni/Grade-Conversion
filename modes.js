@@ -162,8 +162,13 @@ json.dumps(converted, ensure_ascii=False)
         return "Perlu Evaluasi";
     }
 
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+    }
+
     function showConverted(students) {
-        const legacy = {
             hasil_konversi: students.map(student => ({
                 informasi_siswa: {
                     nama: student.name || "-",
@@ -184,9 +189,9 @@ json.dumps(converted, ensure_ascii=False)
         const methodNotes = details.map((row, i) => {
             const r = row.result;
             return "<p class='text-xs text-slate-600 mb-1'>" +
-                (i + 1) + ". " + r.metode + " · " + r.rumus +
-                " · Status: " + r.status_metodologi +
-                " · Sumber: " + (r.sumber || "Tidak dicantumkan") + "</p>";
+                (i + 1) + ". " + escapeHTML(r.metode) + " · " + escapeHTML(r.rumus) +
+                " · Status: " + escapeHTML(r.status_metodologi) +
+                " · Sumber: " + escapeHTML(r.sumber || "Tidak dicantumkan") + "</p>";
         }).join("");
         el("exportableWrapper").insertAdjacentHTML("beforeend",
             "<div class='a4-page text-xs'><h3 class='font-bold text-sm mb-2'>Rincian Metodologi Perhitungan</h3>" +
@@ -265,10 +270,13 @@ Kembalikan JSON valid saja:
 "subjects":[{"subject_original":"","grade_original":null,"page":1,"confidence":0.0,"needs_review":false}]}]}
 `;
         const response = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
             {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": apiKey
+                },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }, ...imageParts] }],
                     generationConfig: { responseMimeType: "application/json" }
