@@ -1,0 +1,270 @@
+{
+  "count": 12,
+  "countries": [
+    {
+      "code": "AU",
+      "name": "Australia",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "band"
+      ],
+      "method": "band",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "AU Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "3 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "CN",
+      "name": "China",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "CN Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "3 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "DE",
+      "name": "Jerman",
+      "levels": [
+        "SMA",
+        "PT"
+      ],
+      "methods": [
+        "german_to"
+      ],
+      "method": "german_to",
+      "status": "verified",
+      "status_label": "Terverifikasi",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": "Kemendikdasmen",
+      "verification_date": "2026-12-07",
+      "version": "1.0",
+      "methodology_name": "DE Grade Conversion",
+      "source": "KMK",
+      "description": "2 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "FR",
+      "name": "Prancis",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "FR Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "2 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "GB",
+      "name": "Inggris",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "band"
+      ],
+      "method": "band",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "GB Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "2 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "IN",
+      "name": "India",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "IN Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "2 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "JP",
+      "name": "Jepang",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "JP Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "3 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "KR",
+      "name": "Korea Selatan",
+      "levels": [
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "band"
+      ],
+      "method": "band",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "KR Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "2 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "MY",
+      "name": "Malaysia",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "MY Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "3 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "NL",
+      "name": "Belanda",
+      "levels": [
+        "SMA",
+        "PT"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "NL Grade Conversion",
+      "source": "Belum dicantumkan",
+      "description": "2 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "SA",
+      "name": "Arab Saudi",
+      "levels": [
+        "SD",
+        "SMP",
+        "SMA"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "SA Grade Conversion",
+      "source": "World Population Review",
+      "description": "3 jenjang/konfigurasi tersedia."
+    },
+    {
+      "code": "US",
+      "name": "Amerika Serikat",
+      "levels": [
+        "SMP",
+        "SMA",
+        "PT"
+      ],
+      "methods": [
+        "anchored"
+      ],
+      "method": "anchored",
+      "status": "pending_approval",
+      "status_label": "Draft · belum disetujui",
+      "prepared_by": "Kemendikdasmen",
+      "verified_by": null,
+      "verification_date": null,
+      "version": "1.0",
+      "methodology_name": "US Grade Conversion",
+      "source": "College Board; Wikipedia",
+      "description": "3 jenjang/konfigurasi tersedia."
+    }
+  ],
+  "status_legend": {
+    "draft": "Masih disusun",
+    "pending_approval": "Menunggu persetujuan",
+    "verified": "Telah diverifikasi",
+    "rejected": "Tidak disetujui",
+    "archived": "Tidak lagi digunakan"
+  }
+}
