@@ -12,8 +12,9 @@ levels:
       max: 100
       pass: 75
     method: german_to
-    status: estimasi
-    source: KMK (formula asal); konversi balik estimasi
+    status: terverifikasi
+    source: KMK (formula asal); konfigurasi diberikan langsung oleh Kemendikdasmen
+    verification_source: Kemendikdasmen
   PT:
     scale:
       min: 1
@@ -25,5 +26,6 @@ levels:
       max: 100
       pass: 75
     method: german_to
-    status: estimasi
+    status: terverifikasi
     source: KMK
+    verification_source: Kemendikdasmen
