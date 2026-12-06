@@ -59,6 +59,25 @@ class ManualEngineTests(unittest.TestCase):
         with self.assertRaises(manual.ManualRuleError):
             manual.convert(60,rule)
 
+    def test_table_unknown_text_returns_rule_error(self):
+        with self.assertRaises(manual.ManualRuleError):
+            manual.convert("Z", {"kind":"table","table":{"A":95,"B":85}})
+
+    def test_table_numeric_input_matches_integer_key(self):
+        self.assertEqual(manual.convert(85.0, {"kind":"table","table":{"85":90}})["nilai_konversi"],90)
+
+    def test_formula_rejects_complex_power(self):
+        with self.assertRaises(manual.ManualRuleError):
+            manual.evaluate_formula("(-1) ** 0.5", {"A":1})
+
+    def test_formula_rejects_overflowing_power(self):
+        with self.assertRaises(manual.ManualRuleError):
+            manual.evaluate_formula("1e308 ** 12", {"A":1})
+
+    def test_precision_must_be_integer(self):
+        with self.assertRaises(manual.ManualRuleError):
+            manual.convert(50, {"kind":"linear","source_scale":{"min":0,"max":100},"target_scale":{"min":0,"max":100},"precision":2.5})
+
     def test_table_supports_letter_grades(self):
         self.assertEqual(manual.convert("A",{"kind":"table","table":{"A":95}})["nilai_konversi"],95)
 
