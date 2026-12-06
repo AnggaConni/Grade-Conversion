@@ -24,6 +24,10 @@ class ManualEngineTests(unittest.TestCase):
         with self.assertRaises(manual.ManualRuleError):
             manual.evaluate_formula("__import__('os').system('x')", {"A":1})
 
+    def test_anchored_interpolation(self):
+        rule={"kind":"anchored","anchors":[{"source":0,"target":40},{"source":60,"target":70},{"source":100,"target":100}]}
+        self.assertEqual(manual.convert(30,rule)["nilai_konversi"],55)
+
     def test_multipoint_interpolation(self):
         rule={"kind":"multipoint","points":[{"source":0,"target":40},{"source":60,"target":70},{"source":80,"target":85},{"source":100,"target":100}]}
         self.assertEqual(manual.convert(70,rule)["nilai_konversi"],77.5)
