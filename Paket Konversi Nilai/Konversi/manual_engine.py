@@ -69,7 +69,7 @@ def evaluate_formula(formula: str, variables: dict[str, float]) -> float:
         raise ManualRuleError("Rumus kosong atau terlalu panjang (maksimum 300 karakter).")
     try:
         # "pass" is a supported user-facing variable name, but a Python keyword.
-        safe_formula = re.sub(r"\\bpass\\b", "pass_mark", formula.replace("^", "**"))
+        safe_formula = re.sub(r"\bpass\b", "pass_mark", formula.replace("^", "**"))
         tree = ast.parse(safe_formula, mode="eval")
     except SyntaxError:
         raise ManualRuleError("Sintaks rumus tidak valid.") from None
