@@ -1,3 +1,11 @@
+metadata:
+  methodology_name: "IN Grade Conversion"
+  version: "1.0"
+  status: pending_approval
+  prepared_by: Kemendikdasmen
+  verified_by: null
+  sources:
+    - "Belum dicantumkan"
 country: IN
 name: India
 levels:
