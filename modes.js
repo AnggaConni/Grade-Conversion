@@ -4,6 +4,43 @@
 (() => {
     "use strict";
     const COUNTRY_CONFIGS = ["AU","CN","DE","FR","GB","IN","JP","KR","MY","NL","SA","US"];
+
+    // Country-specific aliases map extracted school-level labels to YAML level IDs.
+    // Keep this deliberately conservative: unknown labels are never guessed.
+    const EDUCATION_LEVEL_ALIASES = {
+        DE: {
+            "gymnasiale oberstufe": "SMA",
+            "gymnasiale oberstufe g8": "SMA",
+            "gymnasiale oberstufe g9": "SMA",
+            "abitur": "SMA",
+            "sekundarstufe ii": "SMA",
+            "hochschule": "PT",
+            "universitat": "PT",
+            "universitat studium": "PT"
+        }
+    };
+
+    function normalizeLevelLabel(value) {
+        return String(value || "")
+            .normalize("NFKD")
+            .replace(/[\\u0300-\\u036f]/g, "")
+            .toLocaleLowerCase()
+            .replace(/\\([^)]*\\)/g, "     const COUNTRY_CONFIGS = ["AU","CN","DE","FR","GB","IN","JP","KR","MY","NL","SA","US"];
+ ")
+            .replace(/[()]/g, " ")
+            .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+            .trim()
+            .replace(/\\s+/g, " ");
+    }
+
+    function normalizeEducationLevel(country, level) {
+        const code = String(country || "").trim().toUpperCase();
+        const original = String(level || "").trim();
+        if (!original) return "";
+        const normalized = normalizeLevelLabel(original);
+        const aliases = EDUCATION_LEVEL_ALIASES[code] || {};
+        return aliases[normalized] || original.toUpperCase();
+    }
     let mode = null;
     let pyodide = null;
     let pyodidePromise = null;
@@ -166,7 +203,7 @@ def _manual_preview_json(payload):
     async function hasYaml(country, level) {
         const runtime = await initPython();
         runtime.globals.set("lookup_country", String(country || "").trim().toUpperCase());
-        runtime.globals.set("lookup_level", String(level || "").trim().toUpperCase());
+        runtime.globals.set("lookup_level", normalizeEducationLevel(country, level));
         return await runtime.runPythonAsync(
             "lookup_country in grade_engine.negara and lookup_level in grade_engine.negara[lookup_country].get('levels', {})"
         );
@@ -175,7 +212,10 @@ def _manual_preview_json(payload):
     async function calculate(country, level, grade, manualSpec = null) {
         const runtime = await initPython();
         runtime.globals.set("grade_payload", JSON.stringify({
-            country, level, grade, manual_spec: manualSpec
+            country: String(country || "").trim().toUpperCase(),
+            level: normalizeEducationLevel(country, level),
+            grade,
+            manual_spec: manualSpec
         }));
         const output = await runtime.runPythonAsync(`
 import json
@@ -459,7 +499,8 @@ Kembalikan JSON valid saja:
 
         // Legacy fallback inputs
         if (el("manualCountry")) el("manualCountry").value = first.country_code || "";
-        if (el("manualLevel")) el("manualLevel").value = first.education_level || "";
+        if (el("manualLevel")) el("manualLevel").value =
+            normalizeEducationLevel(first.country_code, first.education_level);
         if (el("manualMethod")) {
             el("manualMethod").value = "proportional";
             el("manualMethod").dispatchEvent(new Event("change"));
@@ -476,7 +517,8 @@ Kembalikan JSON valid saja:
 
         // Active Manual Workbench inputs (manual-workbench.js)
         if (el("mwCountry")) el("mwCountry").value = first.country_code || "";
-        if (el("mwLevel")) el("mwLevel").value = first.education_level || "";
+        if (el("mwLevel")) el("mwLevel").value =
+            normalizeEducationLevel(first.country_code, first.education_level);
         if (el("mwStudentName")) el("mwStudentName").value = first.name || "";
         if (el("mwSchool")) el("mwSchool").value = first.school || "";
         if (el("mwBatch")) el("mwBatch").value = batchText;
@@ -508,6 +550,15 @@ Kembalikan JSON valid saja:
         showLoading();
         try {
             const students = await readDocumentWithAI();
+            // Preserve the OCR label for traceability, but use a country-specific
+            // canonical YAML level for lookup and deterministic conversion.
+            students.forEach(student => {
+                student.education_level_detected = student.education_level || null;
+                student.education_level = normalizeEducationLevel(
+                    student.country_code,
+                    student.education_level
+                );
+            });
             await initPython();
             let yamlReady = true;
             for (const student of students) {
