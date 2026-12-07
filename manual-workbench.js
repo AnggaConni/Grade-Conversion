@@ -210,7 +210,7 @@
     const rule=readRule();
     if(!window.gradeConversionAPI)throw new Error("API Python tidak tersedia.");
     const values=samples();
-    if(!values.length){
+    if(rule.kind!=="subject_weighted"&&!values.length){
       el("mwPreviewResults").textContent="Masukkan minimal satu nilai untuk melihat hasil.";
       return;
     }
