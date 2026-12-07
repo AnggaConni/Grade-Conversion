@@ -409,7 +409,7 @@ json.dumps(converted, ensure_ascii=False)
                         nama: student.name || "-",
                         asal_sekolah: student.school || "-",
                         negara: student.country || "-",
-                        sistem_nilai_asli: student.grading || "-",
+                        sistem_nilai_asli: student.grading || "Tidak tercantum pada dokumen sumber",
                         satuan_target: targetUnit
                     },
                     narasi_laporan: buildStudentNarrative(student),
@@ -536,8 +536,8 @@ json.dumps(converted, ensure_ascii=False)
 Tugas Anda HANYA mengekstrak informasi yang benar-benar terlihat pada dokumen transkrip.
 JANGAN menghitung atau mengonversi nilai, memberi predikat, menilai kelulusan, atau menyimpulkan kesetaraan.
 Jangan menebak teks/angka yang kabur. Gunakan null dan needs_review=true bila tidak yakin.
-Ekstrak identitas siswa/sekolah, kode negara ISO-2 bila jelas, jenjang, sistem dan rentang nilai bila tercetak,
-serta mata pelajaran dan nilai ASLI persis seperti dokumen. Pertahankan nilai huruf sebagai string.
+Ekstrak identitas siswa/sekolah, kode negara ISO-2 bila jelas, jenjang, nama sistem penilaian dan rentang nilai bila tercetak,
+serta mata pelajaran dan nilai ASLI persis seperti dokumen. Isi grading_system hanya jika nama sistem benar-benar tertulis atau jelas pada dokumen; jangan menebak dari negara. Jika nama sistem tidak ada, gunakan null dan isi source_scale hanya jika batas skala terlihat. Pertahankan nilai huruf sebagai string.
 Untuk setiap nilai sertakan halaman, confidence 0..1, dan needs_review.
 Kembalikan JSON valid saja:
 {"students":[{"name":null,"school":null,"country_code":null,"education_level":null,
@@ -743,9 +743,15 @@ Kembalikan JSON valid saja:
                         });
                     }
                 }
+                const sourceScale = student.source_scale || {};
+                const scaleLabel = sourceScale.min !== null && sourceScale.min !== undefined &&
+                    sourceScale.max !== null && sourceScale.max !== undefined
+                    ? `Skala ${sourceScale.min}–${sourceScale.max}`
+                    : "";
                 convertedStudents.push({
                     name: student.name, school: student.school, country: student.country_code,
-                    grading: student.grading_system, subjects
+                    grading: student.grading_system || scaleLabel || "Tidak tercantum pada dokumen sumber",
+                    subjects
                 });
             }
             if (typeof finishLoading === "function") {
