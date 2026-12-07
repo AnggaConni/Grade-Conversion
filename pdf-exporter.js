@@ -236,145 +236,99 @@
     }
 
     // =========================================================
-    // 2. EXPORT TO PDF (Per-Sheet High-DPI Rendering)
+    // 2. EXPORT TO PDF (Native browser print pipeline)
     // =========================================================
     window.exportPDF = async function exportPDF() {
         const wrapper = document.getElementById("exportableWrapper");
         const pages = wrapper?.querySelectorAll(".a4-page");
-
         if (!wrapper || !pages?.length) {
             notify("Tidak ada dokumen yang dapat diekspor.", true);
             return;
         }
 
-        if (typeof window.html2pdf !== "function") {
-            notify("Library PDF belum termuat. Periksa koneksi internet Anda.", true);
+        // Open synchronously from the button click so popup blockers do not suppress it.
+        const printWindow = window.open("", "_blank");
+        if (!printWindow) {
+            notify("Popup diblokir browser. Izinkan popup untuk aplikasi ini, lalu coba ekspor PDF lagi.", true);
             return;
         }
 
         setExportButtonsBusy(true, "pdf", "Menyiapkan PDF...");
-        notify("Menyiapkan dokumen PDF resolusi tinggi...");
-
+        notify("Menyiapkan halaman PDF...");
         const measureStage = document.createElement("div");
-        measureStage.setAttribute(
-            "style",
+        measureStage.setAttribute("style",
             `position:fixed;left:0;top:0;width:${A4_WIDTH_PX}px;background:#ffffff;opacity:0.01;pointer-events:none;z-index:-9999;overflow:visible;`
         );
         document.body.appendChild(measureStage);
 
         try {
-            if (document.fonts && document.fonts.ready) {
-                await document.fonts.ready;
-            }
-            // Wait for the official SVG logo to be decoded before cloning/rendering sheets.
-            await Promise.all(Array.from(wrapper.querySelectorAll('img')).map(img => {
+            if (document.fonts?.ready) await document.fonts.ready;
+            await Promise.all(Array.from(wrapper.querySelectorAll("img")).map(img => {
                 if (img.complete && img.naturalWidth > 0) return Promise.resolve();
                 if (typeof img.decode === "function") return img.decode().catch(() => {});
                 return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
             }));
 
-            // Build paginated exact-A4 sheets
             const allSheets = [];
             for (const page of Array.from(pages)) {
-                const sheets = paginateSinglePageNode(page, measureStage);
-                allSheets.push(...sheets);
+                allSheets.push(...paginateSinglePageNode(page, measureStage));
             }
             stampPageNumbers(allSheets);
 
-            const baseOptions = {
-                margin: 0,
-                image: { type: "jpeg", quality: 0.98 },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: "#ffffff",
-                    logging: false,
-                    scrollX: 0,
-                    scrollY: 0,
-                    windowWidth: A4_WIDTH_PX
-                },
-                jsPDF: {
-                    unit: "mm",
-                    format: "a4",
-                    orientation: "portrait",
-                    compress: true
+            const baseHref = window.location.href.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+            const pageHtml = allSheets.map(sheet => sheet.outerHTML).join("");
+            const printStyles = `
+                @page { size: A4 portrait; margin: 0; }
+                html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+                body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                .a4-export-sheet {
+                    width: 210mm !important; height: 297mm !important;
+                    min-height: 297mm !important; max-height: 297mm !important;
+                    margin: 0 !important; padding: 18mm 19mm !important;
+                    box-sizing: border-box !important; overflow: hidden !important;
+                    box-shadow: none !important; border: 0 !important;
+                    border-radius: 0 !important; break-after: page;
+                    page-break-after: always;
                 }
-            };
+                .a4-export-sheet:last-child { break-after: auto; page-break-after: auto; }
+                table { border-collapse: collapse; }
+                img { max-width: 100%; }
+                * { animation: none !important; transform: none !important; }
+            `;
+            printWindow.document.open();
+            printWindow.document.write(
+                "<!doctype html><html lang='id'><head><meta charset='utf-8'>" +
+                "<base href=\"" + baseHref + "\">" +
+                "<title>" + buildExportFilename("pdf") + "</title>" +
+                "<style>" + printStyles + "</style></head><body>" +
+                pageHtml + "</body></html>"
+            );
+            printWindow.document.close();
 
-            // Initialize clean jsPDF instance
-            const seed = document.createElement("div");
-            seed.style.cssText = "width:8px;height:8px;background:#ffffff;";
-            const pdf = await window.html2pdf().set(baseOptions).from(seed).toPdf().get("pdf");
-            while (pdf.internal.getNumberOfPages() > 1) {
-                pdf.deletePage(pdf.internal.getNumberOfPages());
-            }
+            await new Promise(resolve => {
+                const waitForAssets = async () => {
+                    try {
+                        if (printWindow.document.fonts?.ready) await printWindow.document.fonts.ready;
+                        await Promise.all(Array.from(printWindow.document.images).map(img => {
+                            if (img.complete) return Promise.resolve();
+                            return new Promise(done => { img.onload = done; img.onerror = done; });
+                        }));
+                    } catch (_) {}
+                    resolve();
+                };
+                if (printWindow.document.readyState === "complete") waitForAssets();
+                else printWindow.addEventListener("load", waitForAssets, { once: true });
+            });
 
-            if (typeof pdf.setProperties === "function") {
-                pdf.setProperties({
-                    title: "Laporan Konversi Nilai Akademik",
-                    subject: "Grade Conversion Report",
-                    creator: "Grade Conversion 2.0"
-                });
-            }
-
-            let pdfPageCount = 0;
-
-            for (let i = 0; i < allSheets.length; i++) {
-                if (allSheets.length > 1) {
-                    setExportButtonsBusy(true, "pdf", `PDF (${i + 1}/${allSheets.length})...`);
-                }
-                const sheet = allSheets[i];
-                const canvas = await window.html2pdf()
-                    .set(baseOptions)
-                    .from(sheet)
-                    .toContainer()
-                    .toCanvas()
-                    .get("canvas");
-
-                // Normal 1-sheet exact A4 capture
-                if (canvas.height <= canvas.width * 1.45) {
-                    if (pdfPageCount > 0) pdf.addPage("a4", "portrait");
-                    const imgData = canvas.toDataURL("image/jpeg", 0.98);
-                    pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
-                    pdfPageCount++;
-                } else {
-                    // Safety fallback if an unstructured page is taller than 1 A4 sheet: slice into A4 bands
-                    const sliceHeightPx = Math.floor((canvas.width * 267) / 210); // 267mm printable band (15mm top/bottom margin)
-                    let offsetY = 0;
-                    while (offsetY < canvas.height) {
-                        const bandH = Math.min(sliceHeightPx, canvas.height - offsetY);
-                        const bandCanvas = document.createElement("canvas");
-                        bandCanvas.width = canvas.width;
-                        bandCanvas.height = bandH;
-                        const ctx = bandCanvas.getContext("2d");
-                        ctx.fillStyle = "#ffffff";
-                        ctx.fillRect(0, 0, bandCanvas.width, bandCanvas.height);
-                        ctx.drawImage(canvas, 0, offsetY, canvas.width, bandH, 0, 0, canvas.width, bandH);
-                        const bandMmH = (bandH * 210) / canvas.width;
-                        if (pdfPageCount > 0) pdf.addPage("a4", "portrait");
-                        pdf.addImage(bandCanvas.toDataURL("image/jpeg", 0.98), "JPEG", 0, 15, 210, bandMmH);
-                        bandCanvas.width = 1;
-                        bandCanvas.height = 1;
-                        pdfPageCount++;
-                        offsetY += bandH;
-                    }
-                }
-
-                // Release canvas backing memory immediately
-                canvas.width = 1;
-                canvas.height = 1;
-            }
-
-            const filename = buildExportFilename("pdf");
-            pdf.save(filename);
-            notify(`PDF berhasil diunduh (${pdfPageCount} halaman)!`);
+            printWindow.focus();
+            printWindow.print();
+            notify("Halaman PDF siap. Pada dialog cetak, pilih Save as PDF / Simpan sebagai PDF.");
         } catch (error) {
             console.error("PDF export error:", error);
+            printWindow.close();
             notify("Ekspor PDF gagal: " + (error?.message || "Silakan coba kembali."), true);
         } finally {
-            if (measureStage.parentNode) {
-                measureStage.parentNode.removeChild(measureStage);
-            }
+            if (measureStage.parentNode) measureStage.parentNode.removeChild(measureStage);
             setExportButtonsBusy(false);
         }
     };
