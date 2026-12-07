@@ -266,6 +266,12 @@
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
             }
+            // Wait for the official SVG logo to be decoded before cloning/rendering sheets.
+            await Promise.all(Array.from(wrapper.querySelectorAll('img')).map(img => {
+                if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+                if (typeof img.decode === "function") return img.decode().catch(() => {});
+                return new Promise(resolve => { img.onload = resolve; img.onerror = resolve; });
+            }));
 
             // Build paginated exact-A4 sheets
             const allSheets = [];
