@@ -75,7 +75,7 @@
         // 1. Convert flex report header [data-word-header] into a Word-compatible 3-column table
         clone.querySelectorAll("[data-word-header]").forEach(headerEl => {
             const parts = Array.from(headerEl.children);
-            const logoHtml = '<img src="Kementerian%20Pendidikan%20Logo.svg" alt="Logo Kementerian Pendidikan" style="display:block;width:58pt;height:58pt;object-fit:contain;" />';
+            const logoHtml = '<img src="Kementerian%20Pendidikan%20Logo.svg" alt="Logo Kementerian Pendidikan" width="78" height="78" style="display:block;width:58pt;height:58pt;max-width:58pt;max-height:58pt;object-fit:contain;" />';
             const centerHtml = parts[1]?.innerHTML || headerEl.innerHTML;
             const tbl = document.createElement("table");
             tbl.setAttribute("width", "100%");
