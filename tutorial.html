@@ -39,7 +39,12 @@
  <section class="max-w-4xl">
   <p class="text-xs font-extrabold uppercase tracking-[.18em] text-blue-700">Panduan pengguna · Manual Mode</p>
   <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl">Panduan lengkap konversi nilai</h1>
-  <p class="mt-5 text-base leading-8 text-slate-600 sm:text-lg">Panduan ini dibuat untuk dibaca pelan-pelan, bahkan jika Anda belum pernah membuat rumus konversi. Kita akan mulai dari arti setiap istilah, memilih metode yang tepat, mengisi kolom satu per satu, menguji hasil, lalu membuat laporan PDF.</p>
+  <p class="mt-5 text-base leading-8 text-slate-600 sm:text-lg">Panduan ini berfokus pada Manual Conversion Workbench. Anda tidak perlu bisa coding atau menghafal rumus. Kita akan mulai dari mengenali skala, memilih bentuk aturan yang sesuai, memasukkan data, membaca cara Python menghitung, menguji hasil, lalu membuat laporan.</p>
+  <div class="mt-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-5">
+   <p class="text-xs font-extrabold uppercase tracking-widest text-blue-700">Prinsip utama</p>
+   <p class="mt-2 text-lg font-extrabold text-slate-950">Anda menentukan aturan. Python menjalankan hitungan. Anda memeriksa hasilnya.</p>
+   <p class="mt-2 text-sm leading-7 text-slate-700">Bayangkan Manual Mode seperti membuat resep: Anda memilih bahan, takaran, dan langkahnya. Python adalah timbangan digital yang menjalankan takaran persis sesuai instruksi—bukan koki yang mengarang resep baru.</p>
+  </div>
   <div class="mt-6 grid gap-3 sm:grid-cols-3">
    <div class="rounded-xl border bg-white p-4"><div class="text-xs font-bold uppercase text-slate-500">Langkah 1</div><b class="mt-1 block">Pahami data</b><p class="mt-1 text-sm text-slate-600">Kenali nilai asal dan tujuan.</p></div>
    <div class="rounded-xl border bg-white p-4"><div class="text-xs font-bold uppercase text-slate-500">Langkah 2</div><b class="mt-1 block">Susun aturan</b><p class="mt-1 text-sm text-slate-600">Pilih metode dan isi parameter.</p></div>
@@ -64,6 +69,7 @@
      <div class="rounded-xl border border-blue-200 bg-blue-50 p-4"><span class="pill">Manual Mode</span><h3 class="mt-2">Anda menyusun aturan sendiri</h3><p class="mt-2 text-sm">Mode ini cocok jika ingin mencoba metode tertentu, membuat aturan sendiri, atau menguji skala yang belum tersedia di Country Library.</p></div>
     </div>
     <div class="tip mt-4"><b>Saran untuk pemula:</b> jangan langsung memasukkan semua nilai. Mulailah dengan satu mata pelajaran dan 3–5 nilai contoh. Pastikan aturan menghasilkan angka yang masuk akal sebelum memproses satu kelas atau satu transkrip penuh.</div>
+    <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-950"><b>Siapa melakukan apa?</b><br>Manual Mode tidak membutuhkan AI. Anda memasukkan nilai dan aturan. Python membaca parameter itu, menjalankan perhitungan deterministik, lalu mengembalikan hasil dan keterangan metode. Python tidak mencari kebijakan resmi dan tidak bisa mengetahui apakah asumsi Anda benar. Kebenaran aturan tetap bergantung pada sumber dan pemeriksaan manusia.</div>
    </section>
 
    <section id="vocabulary" class="guide-card">
@@ -88,7 +94,7 @@
     <ol class="mt-4 list-decimal space-y-3 pl-5">
      <li><b>Tentukan tujuan.</b> Apakah Anda hanya ingin memahami padanan nilai, atau memang memiliki aturan resmi dari institusi tertentu?</li>
      <li><b>Kenali skala asal.</b> Cari tahu nilai terendah, nilai tertinggi, arti nilai lulus, dan apakah angka kecil atau besar yang dianggap lebih baik.</li>
-     <li><b>Pilih metode.</b> Jangan memilih Linear hanya karena terlihat paling sederhana. Cocokkan dengan bentuk aturan yang benar-benar digunakan.</li>
+     <li><b>Kenali bentuk aturan, lalu pilih metode.</b> Dua batas rentang biasanya mengarah ke Linear; dua pasangan patokan ke Anchored; tiga atau lebih titik ke Multi-point; tabel kategori ke Lookup; rentang dengan hasil tetap ke Interval. Lihat peta keputusan di bagian 5.</li>
      <li><b>Masukkan sumber.</b> Cantumkan dokumen, URL, kebijakan, atau catatan yang menjadi dasar aturan. Jangan mengarang sumber.</li>
      <li><b>Uji nilai contoh.</b> Masukkan nilai minimum, maksimum, beberapa nilai tengah, dan nilai yang dekat batas kategori.</li>
      <li><b>Periksa hasil.</b> Bandingkan dengan contoh atau ketentuan institusi tujuan jika tersedia.</li>
@@ -113,17 +119,62 @@
    </section>
 
    <section id="methods" class="guide-card">
-    <h2 class="text-2xl font-extrabold">5. Delapan jenis metodologi: pilih yang mana?</h2>
-    <p class="mt-3">Daftar pilihan ini bukan delapan tingkat kesulitan. Setiap metode menyelesaikan bentuk masalah yang berbeda.</p>
+    <h2 class="text-2xl font-extrabold">5. Memilih metode: mulai dari bentuk aturannya</h2>
+    <p class="mt-3">Jangan mulai dengan bertanya, “Rumus mana yang paling canggih?” Mulailah dengan, “Aturan dari dokumen atau kebijakan saya bentuknya seperti apa?” Metode yang benar adalah metode yang paling setia mewakili aturan sumber—bukan yang menghasilkan angka paling bagus.</p>
+    <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
+     <h3 class="text-base">Analogi: memilih alat yang tepat</h3>
+     <p class="mt-2 text-sm leading-7">Kalau ingin mengukur panjang meja, gunakan penggaris. Kalau ingin menimbang beras, gunakan timbangan. Keduanya alat ukur, tetapi tidak bisa saling menggantikan. Begitu juga metode konversi: Linear, Lookup Table, dan Weighted sama-sama melakukan perhitungan, tetapi menjawab pertanyaan yang berbeda.</p>
+    </div>
+    <h3 class="mt-5 text-lg">Peta keputusan cepat</h3>
+    <div class="mt-3 overflow-x-auto"><table class="guide-table"><thead><tr><th>Aturan yang Anda miliki</th><th>Pilih metode</th><th>Analogi sederhana</th></tr></thead><tbody>
+     <tr><td>Hanya batas bawah dan batas atas; semua nilai bergerak proporsional</td><td><b>Linear</b></td><td>Mengubah ukuran gambar secara proporsional</td></tr>
+     <tr><td>Tepat dua pasangan nilai yang diketahui</td><td><b>Anchored</b></td><td>Menghubungkan dua paku dengan satu benang lurus</td></tr>
+     <tr><td>Tiga atau lebih pasangan patokan</td><td><b>Multi-point</b></td><td>Menghubungkan beberapa titik pada peta</td></tr>
+     <tr><td>Rentang berbeda memiliki aturan hitung masing-masing</td><td><b>Piecewise</b></td><td>Jalan dengan beberapa zona kecepatan</td></tr>
+     <tr><td>Kategori/nilai tertentu sudah punya pasangan hasil yang pasti</td><td><b>Lookup table</b></td><td>Kamus: cari kata, temukan arti</td></tr>
+     <tr><td>Kelompok rentang mendapat satu hasil tetap</td><td><b>Interval</b></td><td>Tarif parkir berdasarkan kelompok durasi</td></tr>
+     <tr><td>Anda memiliki persamaan matematika khusus</td><td><b>Custom formula</b></td><td>Memasukkan resep hitung sendiri</td></tr>
+     <tr><td>Beberapa komponen digabung menurut bobot</td><td><b>Weighted</b></td><td>Nilai akhir dari tugas dan ujian berbobot</td></tr>
+    </tbody></table></div>
+    <div class="warn mt-4"><b>Aturan emas:</b> jangan memilih metode berdasarkan contoh hasil yang Anda inginkan. Pilih berdasarkan dokumen, kebijakan, atau dasar metodologi yang benar-benar Anda miliki. Jika tidak ada dasar, tandai sebagai simulasi/asumsi dan jangan menyebutnya konversi resmi.</div>
+    <h3 class="mt-6 text-lg font-extrabold">Delapan jenis metodologi yang tersedia</h3>
+    <p class="mt-2">Daftar berikut menjelaskan kapan digunakan, bagaimana Python menghitung, dan kesalahan yang perlu dihindari.</p>
     <div class="mt-4 space-y-3">
-     <details open class="rounded-xl border p-4"><summary class="font-extrabold">1. Linear / proportional <span class="pill ml-2">Dua rentang</span></summary><p class="mt-2 text-sm">Gunakan jika seluruh rentang nilai dianggap bergerak secara proporsional. Anda hanya perlu batas minimum dan maksimum sumber serta target. Contoh latihan: 0–100 dipetakan ke 0–4. Metode ini menganggap jarak antarangka memiliki hubungan yang seragam.</p><p class="mt-2 text-sm"><b>Jangan gunakan</b> jika aturan resmi memakai tabel huruf, kelompok interval, atau titik acuan yang tidak membentuk garis lurus.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">2. Anchored (tepat 2 titik) <span class="pill ml-2">Satu garis lurus</span></summary><p class="mt-2 text-sm">Gunakan jika Anda hanya memiliki dua pasangan patokan: satu titik awal dan satu titik akhir. Aplikasi menarik satu garis lurus yang menghubungkan keduanya. Contoh: nilai asal 0 menjadi 40 dan nilai asal 100 menjadi 100. Nilai asal 50 akan menjadi 70.</p><p class="mt-2 text-sm"><b>Gunakan tepat dua titik.</b> Jika Anda memiliki tiga titik atau lebih, pilih Multi-point interpolation. Nilai sumber pada kedua titik harus berbeda.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">3. Multi-point interpolation (minimal 3 titik) <span class="pill ml-2">Garis berubah kemiringan</span></summary><p class="mt-2 text-sm">Gunakan jika Anda memiliki tiga titik patokan atau lebih. Setiap titik tambahan dapat mengubah kemiringan garis. Aplikasi menghitung nilai di antara dua titik terdekat. Contoh: (0 → 40), (60 → 70), (80 → 85), (100 → 100). Nilai asal 70 dihitung di antara titik (60 → 70) dan (80 → 85), sehingga hasilnya 77,5.</p><p class="mt-2 text-sm"><b>Minimal tiga titik.</b> Jika hanya punya dua titik, pilih Anchored. Nilai asal pada setiap titik harus unik.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">4. Piecewise (per segmen) <span class="pill ml-2">Aturan tiap rentang</span></summary><p class="mt-2 text-sm">Gunakan jika setiap rentang nilai membutuhkan aturan sendiri. Anda mengisi batas bawah dan atas nilai asal untuk setiap segmen, lalu memilih cara menghitung hasilnya. Saat ini tersedia dua cara: <b>linear</b> (hasil berubah bertahap dari target minimum ke target maksimum dalam segmen) dan <b>constant</b> (semua nilai dalam segmen menghasilkan satu nilai target yang sama).</p><p class="mt-2 text-sm">Contoh: 0–59 dihitung linear, 60–79 dihitung linear dengan rentang hasil berbeda, sedangkan 80–100 semuanya menjadi 100. Setiap nilai asal harus masuk ke tepat satu segmen; rentang yang tumpang tindih akan ditolak.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">5. Direct mapping / lookup table <span class="pill ml-2">Pasangan pasti</span></summary><p class="mt-2 text-sm">Gunakan jika setiap nilai/kategori memiliki hasil yang sudah ditentukan. Sangat cocok untuk nilai huruf seperti A, B, C atau kategori tertentu. Contoh latihan: A → 95, B → 85, C → 75. Masukkan tabel dalam format JSON.</p><p class="mt-2 text-sm">Nilai yang dimasukkan harus cocok dengan salah satu kunci tabel. Jika nilai tidak ada di tabel, aplikasi tidak menebak hasilnya.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">6. Interval / range mapping <span class="pill ml-2">Kelompok rentang</span></summary><p class="mt-2 text-sm">Gunakan jika semua nilai dalam satu rentang mendapat hasil target yang sama. Contoh latihan: 0–59 menjadi 50; 60–79 menjadi 70; 80–100 menjadi 90. Setiap interval diisi dengan batas bawah, batas atas, dan target.</p><p class="mt-2 text-sm">Hindari interval yang tumpang tindih. Pastikan tidak ada celah nilai yang tidak sengaja tertinggal. Batas bawah dan atas dihitung inklusif.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">7. Custom mathematical formula <span class="pill ml-2">Rumus khusus</span></summary><p class="mt-2 text-sm">Gunakan jika aturan dapat ditulis sebagai rumus matematika. Anda perlu memahami arti setiap variabel dan memastikan rumus aman pada seluruh rentang nilai. Ini bukan tempat untuk menempelkan kode Python atau JavaScript.</p></details>
-     <details class="rounded-xl border p-4"><summary class="font-extrabold">8. Weighted components <span class="pill ml-2">Nilai berbobot</span></summary><p class="mt-2 text-sm">Gunakan untuk menghitung gabungan beberapa komponen yang memiliki bobot berbeda, misalnya tugas 40% dan ujian 60%. Ini menghitung rata-rata tertimbang, bukan menerjemahkan skala negara secara otomatis.</p></details>
+     <details open class="rounded-xl border p-4"><summary class="font-extrabold">1. Linear / proportional <span class="pill ml-2">Dua rentang</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika aturan memang menyatakan bahwa jarak nilai dipetakan secara proporsional dari satu rentang ke rentang lain. Bayangkan memperbesar foto: jika lebar digandakan, setiap bagian ikut membesar dengan proporsi yang sama. Linear melakukan hal serupa pada angka.</p>
+     <p class="mt-2 text-sm"><b>Contoh latihan:</b> skala asal 0–100 dipetakan ke skala target 1–4 dengan arah Ascending. Nilai 0 menjadi 1; nilai 100 menjadi 4; nilai 50 berada tepat di tengah sehingga menjadi 2,5.</p>
+     <div class="example mt-3">rasio = (nilai_asal - asal_minimum) / (asal_maksimum - asal_minimum)
+hasil = target_minimum + rasio × (target_maksimum - target_minimum)</div>
+     <p class="mt-2 text-sm"><b>Contoh hitung nilai 70:</b> rasio = (70 − 0) ÷ (100 − 0) = 0,7. Hasil = 1 + (0,7 × (4 − 1)) = <b>3,1</b>.</p>
+     <p class="mt-2 text-sm">Analogi lain: termometer. Posisi 70% dari rentang sumber akan berada pada posisi 70% dari rentang target. Pada Descending, posisi dibalik: nilai sumber makin tinggi justru bergerak ke target yang lebih rendah.</p>
+     <p class="mt-2 text-sm"><b>Jangan gunakan</b> jika aturan memakai kategori huruf, interval tetap, atau patokan yang tidak proporsional. Linear tidak otomatis membuktikan dua sistem penilaian setara.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">2. Anchored (tepat 2 titik) <span class="pill ml-2">Satu garis lurus</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika kebijakan memberi tepat dua pasangan patokan. Analogi: dua paku dipasang pada papan, lalu ditarik satu benang lurus di antara keduanya. Python mencari posisi nilai Anda di sepanjang garis itu.</p>
+     <p class="mt-2 text-sm">Contoh: (0 → 40) dan (100 → 100). Nilai 50 tepat di tengah antara 0 dan 100, sehingga hasilnya 70—tepat di tengah antara 40 dan 100.</p>
+     <p class="mt-2 text-sm">Berbeda dari Linear, Anda tidak mengisi dua rentang minimum/maksimum secara terpisah, melainkan dua pasangan nilai asal dan target. <b>Gunakan tepat dua titik.</b> Nilai sumber kedua titik harus berbeda.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">3. Multi-point interpolation (minimal 3 titik) <span class="pill ml-2">Beberapa patokan</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika Anda memiliki tiga atau lebih pasangan patokan. Analogi: peta jalan dengan beberapa titik penanda. Perjalanan dari titik A ke B bisa memiliki kemiringan berbeda dari B ke C. Python memakai dua titik terdekat untuk menghitung nilai yang berada di antaranya.</p>
+     <p class="mt-2 text-sm">Contoh: (0 → 40), (60 → 70), (80 → 85), (100 → 100). Nilai 70 berada di tengah antara nilai asal 60 dan 80. Targetnya juga berada di tengah antara 70 dan 85, yaitu <b>77,5</b>.</p>
+     <p class="mt-2 text-sm">Minimal tiga titik dan setiap nilai sumber harus unik. Di luar titik pertama/terakhir, nilai ditolak kecuali opsi extrapolation diaktifkan. Extrapolation bukan sekadar interpolasi biasa; hasilnya lebih berisiko karena berada di luar patokan.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">4. Piecewise (per segmen) <span class="pill ml-2">Aturan tiap rentang</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika aturan berubah pada batas-batas tertentu. Analogi: jalan raya yang memiliki zona kecepatan berbeda. Pada satu zona, angka dapat berubah bertahap (linear); pada zona lain, semua nilai bisa mendapat satu target tetap (constant).</p>
+     <p class="mt-2 text-sm">Contoh latihan: 0–59 dipetakan linear ke 0–59; 60–79 dipetakan linear ke 60–79; 80–100 semuanya menjadi 100. Jadi nilai 90 mendapat 100 karena berada pada segmen constant.</p>
+     <p class="mt-2 text-sm">Setiap nilai harus masuk tepat ke satu segmen. Batas bawah dan atas segmen termasuk di dalam rentang. Karena itu, contoh 0–59 lalu 60–79 aman; contoh 0–60 lalu 60–80 tumpang tindih pada angka 60 dan akan ditolak.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">5. Direct mapping / lookup table <span class="pill ml-2">Pasangan pasti</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika dokumen kebijakan sudah menyebut hasil untuk setiap nilai atau kategori. Analogi: kamus. Anda mencari kata yang tepat, lalu membaca arti yang memang tercantum—bukan menebak arti kata yang tidak ada.</p>
+     <p class="mt-2 text-sm">Contoh latihan: A → 95, B → 85, C → 75. Jika input adalah B, hasilnya 85. Jika input B+ tetapi tabel hanya memiliki B, aplikasi tidak otomatis menganggap B+ sama dengan B. Tambahkan kategori hanya jika sumber aturan memang mendukungnya.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">6. Interval / range mapping <span class="pill ml-2">Kelompok rentang</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika setiap kelompok rentang mendapat satu angka target yang sama. Analogi: tarif parkir bertingkat. Durasi yang masuk kelompok tertentu membayar tarif yang sama, bukan dihitung sen demi sen secara proporsional.</p>
+     <p class="mt-2 text-sm">Contoh: 0–59 → 50; 60–79 → 70; 80–100 → 90. Nilai 75 mendapat 70. Nilai 80 mendapat 90. Ini berbeda dari Piecewise-linear yang menghitung perubahan bertahap di dalam segmen.</p>
+     <p class="mt-2 text-sm">Batas bawah dan atas termasuk. Pastikan tidak ada rentang yang tumpang tindih atau nilai yang tertinggal di celah.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">7. Custom mathematical formula <span class="pill ml-2">Rumus khusus</span></summary>
+     <p class="mt-2 text-sm">Gunakan jika sumber aturan benar-benar memberikan persamaan khusus yang tidak cocok dengan metode lain. Analogi: Anda menuliskan resep hitung sendiri, lalu Python mengikuti resep tersebut langkah demi langkah.</p>
+     <p class="mt-2 text-sm">Variabel <code>A</code> adalah nilai yang sedang dihitung; <code>min</code>/<code>max</code> adalah batas skala asal; <code>pass</code> adalah batas lulus; <code>target_min</code>/<code>target_max</code> adalah batas target. Gunakan hanya operator dan fungsi yang diizinkan pada bagian rumus.</p>
+     <p class="mt-2 text-sm"><b>Penting:</b> ini bukan kolom untuk menempelkan kode Python atau JavaScript. Rumus diproses oleh parser aman dengan daftar operasi terbatas. Uji batas lulus, nilai di bawahnya, nilai di atasnya, dan pastikan tidak ada pembagian dengan nol.</p></details>
+     <details class="rounded-xl border p-4"><summary class="font-extrabold">8. Weighted components <span class="pill ml-2">Nilai berbobot</span></summary>
+     <p class="mt-2 text-sm">Gunakan untuk menggabungkan beberapa komponen yang bobotnya berbeda. Analogi: nilai akhir mata kuliah yang terdiri dari tugas, kuis, dan ujian. Komponen yang bobotnya lebih besar memberi pengaruh lebih besar terhadap hasil akhir.</p>
+     <p class="mt-2 text-sm">Contoh: tugas 80 dengan bobot 40 dan ujian 90 dengan bobot 60. Python menghitung (80 × 40 + 90 × 60) ÷ (40 + 60) = <b>86</b>. Bobot 40 dan 60 boleh juga ditulis 0,4 dan 0,6; proporsinya sama.</p>
+     <p class="mt-2 text-sm">Metode ini menghitung gabungan komponen yang Anda masukkan. Ini <b>bukan</b> konversi skala antarnegara dan tidak memakai source/target minimum-maksimum.</p></details>
     </div>
    </section>
 
@@ -236,7 +287,7 @@ History|A</div>
     <h2 class="text-2xl font-extrabold">14. Menyimpan dan memindahkan aturan</h2>
     <div class="space-y-3 mt-4">
      <div><h3>Simpan aturan di browser</h3><p class="text-sm">Menyimpan konfigurasi aturan pada browser/perangkat yang sedang digunakan. Ini bukan penyimpanan akun online dan tidak otomatis muncul di komputer atau browser lain.</p></div>
-     <div><h3>Ekspor aturan JSON</h3><p class="text-sm">Mengunduh file aturan agar bisa disimpan sebagai cadangan atau dipindahkan ke perangkat lain.</p></div>
+     <div><h3>Ekspor aturan JSON</h3><p class="text-sm">Mengunduh file aturan agar bisa disimpan sebagai cadangan atau dipindahkan ke perangkat lain. JSON menyimpan parameter perhitungan, bukan bukti bahwa aturan tersebut resmi atau sudah diverifikasi.</p></div>
      <div><h3>Impor aturan JSON</h3><p class="text-sm">Memuat kembali file aturan yang sebelumnya diekspor. Setelah impor, periksa semua kolom dan jalankan preview lagi.</p></div>
     </div>
     <div class="tip mt-4"><b>Kebiasaan baik:</b> beri nama file JSON dengan negara, jenjang, dan versi, misalnya <code>DE_SMA_rule_v1.json</code>. Catat sumber dan tanggal pemeriksaan di dokumen pendamping.</div>
