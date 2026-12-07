@@ -126,7 +126,7 @@
     else if(kind==="piecewise") fields.innerHTML=`<div class="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><b>Aturan per segmen.</b> Pecah skala asal menjadi beberapa rentang. Setiap rentang dapat memakai metode Linear (hasil bergerak bertahap) atau Tetap (semua nilai dalam rentang menghasilkan angka yang sama).</div>${textarea("Daftar aturan segmen (JSON)","mwSegments",'[\n  {"source_min": 0, "source_max": 59, "target_min": 0, "target_max": 59, "method": "linear"},\n  {"source_min": 60, "source_max": 79, "target_min": 60, "target_max": 79, "method": "linear"},\n  {"source_min": 80, "source_max": 100, "target_value": 100, "method": "constant"}\n]',9,"Setiap segmen memiliki source_min dan source_max. Untuk method linear, isi target_min dan target_max. Untuk method constant, isi target_value.")}`;
     else if(kind==="table") fields.innerHTML=textarea("Tabel nilai sumber → target (JSON)","mwTable",'{"A": 95, "B": 85, "C": 75, "D": 65, "F": 50}',5);
     else if(kind==="interval") fields.innerHTML=textarea("Interval JSON — batas inklusif min/max dan nilai target","mwIntervals",'[\n  {"min": 0, "max": 59, "target": 50},\n  {"min": 60, "max": 79, "target": 70},\n  {"min": 80, "max": 100, "target": 90}\n]',7);
-    else if(kind==="formula") fields.innerHTML=`<div class="grid grid-cols-2 gap-3">${field("Sumber minimum","mwSMin","0")}${field("Sumber maksimum","mwSMax","100")}${field("Target minimum","mwTMin","0")}${field("Target maksimum","mwTMax","100")}</div>${field("Rumus T =","mwFormula","75 + (A - pass) / (max - pass) * 25","text")}<p class="text-xs text-slate-500">Variabel: A, min, max, pass, target_min, target_max. Gunakan * untuk perkalian dan ** untuk pangkat.</p>${field("Batas lulus (pass)","mwPass","60")}`;
+    else if(kind==="formula") fields.innerHTML=`<div class="space-y-3"><div class="grid grid-cols-2 gap-3">${field("Sumber minimum","mwSMin","0")}${field("Sumber maksimum","mwSMax","100")}${field("Target minimum","mwTMin","0")}${field("Target maksimum","mwTMax","100")}</div><div class="rounded-xl border border-indigo-100 bg-slate-50/80 p-3 space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><label for="mwFormula" class="text-sm font-semibold text-slate-800">Rumus T =</label><button type="button" id="mwOpenFormulaModal" class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-300"><i class="ph ph-book-open-text text-sm"></i> Panduan &amp; Variasi Rumus</button></div><input id="mwFormula" type="text" value="75 + (A - pass) / (max - pass) * 25" class="w-full rounded-lg border bg-white p-2 font-mono text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"><p class="text-xs text-slate-500">Variabel: A, min, max, pass, target_min, target_max. Gunakan * untuk perkalian dan ** untuk pangkat.</p></div><div>${field("Batas lulus (pass)","mwPass","60")}</div></div>`;
     else if(kind==="weighted") fields.innerHTML=textarea("Komponen JSON — value dan weight","mwComponents",'[\n  {"value": 80, "weight": 40},\n  {"value": 90, "weight": 60}\n]',7);
   }
   el("mwKind").addEventListener("change",renderFields); renderFields();
@@ -239,6 +239,410 @@
   el("mwRuleFields").addEventListener("change",schedulePlaygroundPreview);
   el("mwKind").addEventListener("change",schedulePlaygroundPreview);
   el("mwPrecision").addEventListener("input",schedulePlaygroundPreview);
+
+  /* ===== MODAL PANDUAN & VARIASI RUMUS KHUSUS ===== */
+  const FORMULA_EXAMPLES = [
+    {
+      title: "1. Rumus Default (Titik Lulus pass → 75, Nilai max → 100)",
+      badge: "Pass-Anchored",
+      formula: "75 + (A - pass) / (max - pass) * 25",
+      desc: "Memetakan nilai tepat pada batas lulus (pass) menjadi 75 dan nilai maksimum (max) menjadi 100. Catatan: jika A < pass, hasil tetap dihitung mengikuti kemiringan garis yang sama ke bawah 75."
+    },
+    {
+      title: "2. Rumus Default + Pembatas / Clamping (target_min s.d. target_max)",
+      badge: "Clamped",
+      formula: "min(target_max, max(target_min, 75 + (A - pass) / (max - pass) * 25))",
+      desc: "Sama seperti rumus default, namun dibungkus min() dan max() agar hasil akhir dijamin tidak pernah kurang dari target_min maupun melebihi target_max."
+    },
+    {
+      title: "3. Linear Proporsional Penuh (Mengikuti Sumber & Target)",
+      badge: "Linear",
+      formula: "target_min + (A - min) / (max - min) * (target_max - target_min)",
+      desc: "Memetakan seluruh rentang skala asal (min sampai max) secara proporsional penuh ke rentang skala tujuan (target_min sampai target_max)."
+    },
+    {
+      title: "4. Skala Terbalik / Descending (Gaya Modified Bavarian Formula)",
+      badge: "Descending",
+      formula: "target_min + (max - A) / (max - min) * (target_max - target_min)",
+      desc: "Digunakan untuk sistem penilaian terbalik di mana angka lebih kecil berarti nilai lebih baik (contoh: skala Jerman 1–5 diubah ke 50–100 → nilai 1 menjadi 100, nilai 5 menjadi 50)."
+    },
+    {
+      title: "5. Dua Segmen Kemiringan Berbeda di Bawah & Atas pass (Tanpa if-else)",
+      badge: "2 Segmen",
+      formula: "target_min + (min(A, pass) - min) / (pass - min) * (75 - target_min) + (max(A, pass) - pass) / (max - pass) * (target_max - 75)",
+      desc: "Trik pengganti if-else: memetakan rentang tidak lulus (min..pass) ke target_min..75, dan rentang lulus (pass..max) ke 75..target_max dalam satu ekspresi matematika."
+    },
+    {
+      title: "6. Kurva Akar Kuadrat / Square-Root Curve (Khusus 0–100 → 0–100)",
+      badge: "Non-Linear",
+      formula: "sqrt(A) * 10",
+      desc: "Mengangkat nilai menengah secara halus tanpa mengubah nilai 0 dan 100 (contoh: 64 menjadi 80, 81 menjadi 90, 100 tetap 100)."
+    },
+    {
+      title: "7. Kurva Akar Fleksibel (Semua Rentang Sumber & Target)",
+      badge: "Non-Linear",
+      formula: "target_min + sqrt((A - min) / (max - min)) * (target_max - target_min)",
+      desc: "Versi umum kurva akar kuadrat yang otomatis menyesuaikan batas Sumber minimum/maksimum dan Target minimum/maksimum apa pun."
+    },
+    {
+      title: "8. Kurva Pangkat / Gamma Curve (Kelengkungan Fleksibel)",
+      badge: "Eksponensial",
+      formula: "target_min + ((A - min) / (max - min)) ** 0.8 * (target_max - target_min)",
+      desc: "Atur kelengkungan dengan mengubah angka pangkat: pangkat < 1 (misal 0.8) mengangkat nilai tengah; pangkat > 1 (misal 1.25) membuat kurva lebih ketat."
+    },
+    {
+      title: "9. Kurva Logaritmik Basis 10 Terstandar",
+      badge: "Logaritmik",
+      formula: "target_min + log(1 + 9 * (A - min) / (max - min)) * (target_max - target_min)",
+      desc: "Mengangkat nilai bawah lebih kuat dan memadatkan nilai atas. Saat A = min maka log(1) = 0 (hasil = target_min); saat A = max maka log(10) = 1 (hasil = target_max)."
+    },
+    {
+      title: "10. Pembulatan ke Kelipatan 5 Terdekat (Step Diskrit)",
+      badge: "Pembulatan",
+      formula: "round(A / 5) * 5",
+      desc: "Membulatkan nilai ke kelipatan 5 terdekat (misal 73 menjadi 75, 72 menjadi 70). Ubah angka 5 sesuai interval kelipatan yang diinginkan."
+    },
+    {
+      title: "11. Pembulatan ke Atas per Kelipatan 0.5",
+      badge: "Pembulatan",
+      formula: "ceil(A * 2) / 2",
+      desc: "Membulatkan nilai desimal ke atas menuju kelipatan 0.5 terdekat (misal 75.1 menjadi 75.5, 75.6 menjadi 76.0)."
+    }
+  ];
+
+  const FORMULA_FUNCTIONS = [
+    { sig: "abs(x)", use: "Nilai absolut / mutlak (|x|), mengubah bilangan negatif menjadi positif.", ex: "100 - abs(A - 80)" },
+    { sig: "min(a, b, ...)", use: "Mengambil nilai paling kecil dari dua argumen atau lebih. Cocok untuk batas atas (capping).", ex: "min(target_max, A + 10)" },
+    { sig: "max(a, b, ...)", use: "Mengambil nilai paling besar dari dua argumen atau lebih. Cocok untuk batas bawah (flooring).", ex: "max(target_min, A - 5)" },
+    { sig: "round(x) / round(x, n)", use: "Membulatkan angka di tengah perhitungan ke bilangan bulat atau n desimal.", ex: "round(A / 5) * 5" },
+    { sig: "sqrt(x)", use: "Akar kuadrat (√x). Syarat: nilai di dalam akar wajib ≥ 0.", ex: "sqrt(A) * 10" },
+    { sig: "log(x)", use: "Logaritma basis 10 (log₁₀ x). Syarat: argumen wajib > 0.", ex: "log(1 + 9 * (A - min) / (max - min)) * 100" },
+    { sig: "ln(x)", use: "Logaritma natural basis e (ln x). Syarat: argumen wajib > 0.", ex: "ln(A + 1) / ln(max + 1) * 100" },
+    { sig: "exp(x)", use: "Fungsi eksponensial (eˣ).", ex: "(1 - exp(-A / 50)) * 100" },
+    { sig: "floor(x)", use: "Pembulatan ke bawah menuju bilangan bulat terdekat.", ex: "floor(A)" },
+    { sig: "ceil(x)", use: "Pembulatan ke atas menuju bilangan bulat terdekat.", ex: "ceil(A * 2) / 2" }
+  ];
+
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+
+  el("mwFormulaModal")?.remove();
+  const formulaModal = document.createElement("div");
+  formulaModal.id = "mwFormulaModal";
+  formulaModal.className = "fixed inset-0 z-[125] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-5 opacity-0 pointer-events-none transition-opacity duration-200 print:hidden";
+  formulaModal.setAttribute("role", "dialog");
+  formulaModal.setAttribute("aria-modal", "true");
+  formulaModal.setAttribute("aria-labelledby", "mwFormulaModalTitle");
+  formulaModal.setAttribute("aria-hidden", "true");
+  formulaModal.innerHTML = `
+    <div id="mwFormulaModalCard" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col transform scale-95 transition-transform duration-200 overflow-hidden">
+      <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50/80 via-white to-blue-50/60">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <i class="ph ph-function text-xl"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="mwFormulaModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">Panduan Rumus Khusus (Custom Formula)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Cara pakai, variasi rumus siap pakai, simbol operator, dan fungsi matematika yang didukung Python</p>
+          </div>
+        </div>
+        <button type="button" data-close-formula-modal class="text-slate-400 hover:text-red-500 hover:bg-red-50 p-2 rounded-xl transition-colors shrink-0" aria-label="Tutup panduan rumus">
+          <i class="ph ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div role="tablist" aria-label="Kategori panduan rumus" class="flex overflow-x-auto border-b border-slate-200 bg-slate-50/80 px-4 pt-2 gap-1.5 shrink-0 custom-scrollbar">
+        <button type="button" role="tab" aria-selected="true" data-formula-tab="howto" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-xl border border-b-0 border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-indigo-700 shadow-sm">
+          <i class="ph ph-compass text-base"></i> Cara Pakai &amp; Variabel
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-formula-tab="examples" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-xl border border-b-0 border-transparent px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white/60 hover:text-slate-900">
+          <i class="ph ph-flask text-base"></i> Variasi Rumus
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-formula-tab="symbols" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-xl border border-b-0 border-transparent px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white/60 hover:text-slate-900">
+          <i class="ph ph-math-operations text-base"></i> Simbol &amp; Operator
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-formula-tab="functions" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-xl border border-b-0 border-transparent px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white/60 hover:text-slate-900">
+          <i class="ph ph-function text-base"></i> Fungsi Matematika
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-6 text-sm text-slate-700">
+        <!-- TAB 1: HOW-TO & VARIABEL -->
+        <div data-formula-panel="howto" class="space-y-5">
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+            <h3 class="font-bold text-indigo-950 flex items-center gap-1.5"><i class="ph ph-lightbulb text-indigo-600 text-base"></i> Cara Menggunakan Custom Mathematical Formula</h3>
+            <ol class="mt-2.5 list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-indigo-950/90 leading-relaxed">
+              <li><b>Isi batas skala &amp; kelulusan:</b> Tentukan angka pada kolom <i>Sumber minimum</i> (<code>min</code>), <i>Sumber maksimum</i> (<code>max</code>), <i>Target minimum</i> (<code>target_min</code>), <i>Target maksimum</i> (<code>target_max</code>), serta <i>Batas lulus</i> (<code>pass</code>).</li>
+              <li><b>Tulis bagian kanan persamaan saja:</b> Pada kolom <b>Rumus T =</b>, langsung ketik ekspresi perhitungannya tanpa menulis <code>T =</code> di depannya. Contoh: <code>75 + (A - pass) / (max - pass) * 25</code>.</li>
+              <li><b>Uji otomatis di Laboratorium Uji Coba:</b> Hasil simulasi langsung dihitung oleh Python pada nilai contoh di bawah Rule Builder. Pastikan batas minimum, batas lulus, dan batas maksimum menghasilkan angka yang benar sebelum menjalankan <b>Batch Conversion</b>.</li>
+            </ol>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-900 mb-2">Daftar Variabel &amp; Konstanta yang Bisa Dipakai</h3>
+            <p class="text-xs text-slate-500 mb-2.5">Penulisan bersifat <b>case-sensitive</b> (huruf besar dan kecil dibedakan):</p>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="min-w-full border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-700">
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Variabel</th>
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Sumber Nilai</th>
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700 whitespace-nowrap">A <span class="font-sans font-normal text-slate-400">atau</span> x</td><td class="p-2.5 whitespace-nowrap">Nilai input</td><td class="p-2.5">Nilai asli peserta didik yang sedang dihitung (gunakan <code>A</code> kapital atau <code>x</code> kecil, <b>bukan</b> <code>a</code> kecil).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">min</td><td class="p-2.5 whitespace-nowrap">Sumber minimum</td><td class="p-2.5">Batas paling rendah skala nilai asal (default: <code>0</code>).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">max</td><td class="p-2.5 whitespace-nowrap">Sumber maksimum</td><td class="p-2.5">Batas paling tinggi skala nilai asal (default: <code>100</code>).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">pass</td><td class="p-2.5 whitespace-nowrap">Batas lulus (pass)</td><td class="p-2.5">Ambang batas nilai lulus pada skala asal (default: <code>60</code>).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">target_min</td><td class="p-2.5 whitespace-nowrap">Target minimum</td><td class="p-2.5">Batas bawah skala hasil konversi yang dituju (default: <code>0</code>).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">target_max</td><td class="p-2.5 whitespace-nowrap">Target maksimum</td><td class="p-2.5">Batas atas skala hasil konversi yang dituju (default: <code>100</code>).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">pi</td><td class="p-2.5 whitespace-nowrap">Konstanta π</td><td class="p-2.5">Bernilai <code>3.141592653589793</code>.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">e</td><td class="p-2.5 whitespace-nowrap">Konstanta Euler</td><td class="p-2.5">Bernilai <code>2.718281828459045</code>.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs sm:text-sm text-amber-950 space-y-1.5">
+            <p class="font-bold flex items-center gap-1.5"><i class="ph ph-shield-warning text-amber-600 text-base"></i> Batasan &amp; Validasi Keamanan Engine</p>
+            <ul class="list-disc pl-5 space-y-1 text-xs leading-relaxed">
+              <li><b>Rentang input ketat:</b> Nilai <code>A</code> wajib berada di antara <code>min</code> dan <code>max</code>. Nilai di luar rentang tersebut otomatis ditolak sebagai <i>Out of Range</i>.</li>
+              <li><b>Batas panjang &amp; kompleksitas:</b> Maksimal <b>300 karakter</b> dan <b>80 operasi</b> dalam satu rumus.</li>
+              <li><b>Batas pangkat:</b> Nilai pangkat maksimal absolut <code>12</code> dan tidak boleh menghasilkan bilangan kompleks/imajiner (misal akar bilangan negatif).</li>
+              <li><b>Pembulatan akhir:</b> Hasil akhir selalu dibulatkan mengikuti kolom <b>Presisi desimal</b> (<code>0–8</code> desimal, metode <i>round half-up</i>).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- TAB 2: VARIASI RUMUS -->
+        <div data-formula-panel="examples" class="hidden space-y-4">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs sm:text-sm text-emerald-950 flex items-start gap-2.5">
+            <i class="ph ph-sparkle text-emerald-600 text-lg shrink-0 mt-0.5"></i>
+            <p>Klik <b>Pakai Rumus</b> untuk langsung memasukkan formula ke kolom <b>Rumus T =</b> dan menjalankan simulasi otomatis, atau klik <b>Salin</b> untuk menyalin teksnya.</p>
+          </div>
+          <div class="space-y-3">
+            ${FORMULA_EXAMPLES.map((item, idx) => `
+              <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm hover:border-indigo-300 transition-colors space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="font-bold text-slate-900 text-xs sm:text-sm">${esc(item.title)}</h4>
+                  <span class="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">${esc(item.badge)}</span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">${esc(item.desc)}</p>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-slate-900 px-3 py-2.5 text-emerald-300">
+                  <code class="font-mono text-xs break-all">${esc(item.formula)}</code>
+                  <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                    <button type="button" data-copy-example="${idx}" class="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition-colors">
+                      <i class="ph ph-copy"></i> <span>Salin</span>
+                    </button>
+                    <button type="button" data-use-example="${idx}" class="inline-flex items-center gap-1 rounded-md bg-indigo-500 hover:bg-indigo-400 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors">
+                      <i class="ph ph-arrow-bend-down-left"></i> Pakai Rumus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- TAB 3: SIMBOL & OPERATOR -->
+        <div data-formula-panel="symbols" class="hidden space-y-5">
+          <div>
+            <h3 class="font-bold text-slate-900 mb-2">Simbol &amp; Operator Perhitungan</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="min-w-full border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-700">
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Simbol</th>
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Kegunaan</th>
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Contoh Penulisan</th>
+                    <th class="border-b border-slate-200 p-2.5 text-left font-bold">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">+</td><td class="p-2.5">Penjumlahan / tanda positif</td><td class="p-2.5 font-mono text-xs">75 + A</td><td class="p-2.5 text-xs">Mendukung unary <code>+A</code>.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">-</td><td class="p-2.5">Pengurangan / tanda negatif</td><td class="p-2.5 font-mono text-xs">A - pass <span class="font-sans text-slate-400">atau</span> -(A - max)</td><td class="p-2.5 text-xs">Bisa untuk negasi di depan angka/kurung.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">*</td><td class="p-2.5">Perkalian</td><td class="p-2.5 font-mono text-xs">25 * (A - pass)</td><td class="p-2.5 text-xs"><b>Wajib ditulis eksplisit</b> (tidak bisa <code>2A</code> atau <code>2(A)</code>).</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">/</td><td class="p-2.5">Pembagian desimal</td><td class="p-2.5 font-mono text-xs">(A - min) / (max - min)</td><td class="p-2.5 text-xs">Pembagian dengan <code>0</code> otomatis ditolak.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">** <span class="font-sans font-normal text-slate-400">atau</span> ^</td><td class="p-2.5">Pangkat / eksponen</td><td class="p-2.5 font-mono text-xs">A ** 2 <span class="font-sans text-slate-400">atau</span> A ^ 0.8</td><td class="p-2.5 text-xs">Simbol <code>^</code> otomatis diubah ke <code>**</code>. Maks pangkat <code>12</code>.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">%</td><td class="p-2.5">Modulo (sisa pembagian)</td><td class="p-2.5 font-mono text-xs">A % 10</td><td class="p-2.5 text-xs">Modulo dengan <code>0</code> otomatis ditolak.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">( )</td><td class="p-2.5">Kurung pengelompokan</td><td class="p-2.5 font-mono text-xs">(A - pass) / (max - pass)</td><td class="p-2.5 text-xs">Mengatur urutan hitung &amp; argumen fungsi.</td></tr>
+                  <tr><td class="p-2.5 font-mono font-bold text-indigo-700">.</td><td class="p-2.5">Pemisah angka desimal</td><td class="p-2.5 font-mono text-xs">0.25 * A + 12.5</td><td class="p-2.5 text-xs">Gunakan titik, bukan koma (koma hanya untuk argumen fungsi).</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
+              <p class="font-bold text-slate-800">Urutan Prioritas Perhitungan</p>
+              <ol class="list-decimal pl-4 space-y-1 text-slate-600">
+                <li>Tanda kurung <code>( ... )</code> dan fungsi <code>sqrt(...)</code></li>
+                <li>Perpangkatan <code>**</code> atau <code>^</code></li>
+                <li>Tanda negatif/positif depan <code>-x</code>, <code>+x</code></li>
+                <li>Perkalian <code>*</code>, pembagian <code>/</code>, modulo <code>%</code></li>
+                <li>Penjumlahan <code>+</code> dan pengurangan <code>-</code></li>
+              </ol>
+            </div>
+            <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs text-rose-950 space-y-1.5">
+              <p class="font-bold flex items-center gap-1"><i class="ph ph-prohibit text-rose-600 text-sm"></i> Tidak Didukung di Kolom Rumus</p>
+              <p class="leading-relaxed">Pembagian bulat <code>//</code>, perbandingan (<code>&lt;</code>, <code>&gt;</code>, <code>==</code>), logika (<code>and</code>, <code>or</code>), percabangan <code>if ... else</code>, maupun kode Python bebas.</p>
+              <p class="leading-relaxed text-rose-800"><b>Tips:</b> Untuk membatasi hasil atau membuat rumus 2 segmen tanpa <code>if-else</code>, gunakan fungsi <code>min()</code> dan <code>max()</code> (lihat tab <i>Variasi Rumus</i>).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: FUNGSI MATEMATIKA -->
+        <div data-formula-panel="functions" class="hidden space-y-4">
+          <div class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 text-xs text-blue-950 leading-relaxed">
+            Semua fungsi ditulis dengan <b>huruf kecil</b> dan tanda kurung <code>()</code>. Nama <code>min</code> dan <code>max</code> aman dipakai bersamaan sebagai <b>variabel</b> maupun <b>fungsi</b> dalam satu rumus, misalnya: <code>max(target_min, (A - min) / (max - min) * 100)</code>.
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="min-w-full border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-700">
+                  <th class="border-b border-slate-200 p-2.5 text-left font-bold">Fungsi</th>
+                  <th class="border-b border-slate-200 p-2.5 text-left font-bold">Kegunaan &amp; Syarat</th>
+                  <th class="border-b border-slate-200 p-2.5 text-left font-bold">Contoh Penulisan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${FORMULA_FUNCTIONS.map((fn, idx) => `
+                  <tr>
+                    <td class="p-2.5 font-mono font-bold text-indigo-700 whitespace-nowrap">${esc(fn.sig)}</td>
+                    <td class="p-2.5 text-xs leading-relaxed">${esc(fn.use)}</td>
+                    <td class="p-2.5">
+                      <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5">
+                        <code class="font-mono text-xs text-slate-800">${esc(fn.ex)}</code>
+                        <button type="button" data-use-func="${idx}" class="shrink-0 rounded bg-indigo-600 hover:bg-indigo-700 px-2 py-0.5 text-[10px] font-semibold text-white transition-colors" title="Gunakan contoh ini di Rumus T =">Pakai</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100 bg-slate-50">
+        <span class="text-xs text-slate-500 flex items-center gap-1.5"><i class="ph ph-shield-check text-emerald-600 text-sm"></i> Dievaluasi deterministik dengan Python Safe AST Parser</span>
+        <button type="button" data-close-formula-modal class="btn-grad text-white text-xs sm:text-sm font-semibold py-2 px-5 rounded-xl shadow-sm">
+          Tutup Panduan
+        </button>
+      </div>
+    </div>`;
+  document.body.appendChild(formulaModal);
+
+  function setFormulaModalTab(tabId) {
+    formulaModal.querySelectorAll("[data-formula-tab]").forEach(btn => {
+      const active = btn.getAttribute("data-formula-tab") === tabId;
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.className = active
+        ? "inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-xl border border-b-0 border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-indigo-700 shadow-sm"
+        : "inline-flex items-center gap-1.5 whitespace-nowrap rounded-t-xl border border-b-0 border-transparent px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white/60 hover:text-slate-900";
+    });
+    formulaModal.querySelectorAll("[data-formula-panel]").forEach(panel => {
+      panel.classList.toggle("hidden", panel.getAttribute("data-formula-panel") !== tabId);
+    });
+  }
+
+  function openFormulaModal(defaultTab = "howto") {
+    setFormulaModalTab(defaultTab);
+    formulaModal.classList.remove("opacity-0", "pointer-events-none");
+    formulaModal.classList.add("opacity-100");
+    formulaModal.setAttribute("aria-hidden", "false");
+    const card = el("mwFormulaModalCard");
+    card?.classList.remove("scale-95");
+    card?.classList.add("scale-100");
+    formulaModal.querySelector(`[data-formula-tab="${defaultTab}"]`)?.focus();
+  }
+
+  function closeFormulaModal(restoreFocus = true) {
+    formulaModal.classList.remove("opacity-100");
+    formulaModal.classList.add("opacity-0", "pointer-events-none");
+    formulaModal.setAttribute("aria-hidden", "true");
+    const card = el("mwFormulaModalCard");
+    card?.classList.remove("scale-100");
+    card?.classList.add("scale-95");
+    if (restoreFocus) el("mwOpenFormulaModal")?.focus();
+  }
+
+  function applyFormulaFromModal(formulaText) {
+    if (el("mwKind").value !== "formula") {
+      el("mwKind").value = "formula";
+      renderFields();
+    }
+    const input = el("mwFormula");
+    if (input) input.value = formulaText;
+    closeFormulaModal(false);
+    input?.focus();
+    el("mwStatus").textContent = "Rumus diterapkan ke Rule Builder. Memperbarui hasil uji coba...";
+    schedulePlaygroundPreview();
+    if (typeof window.showToast === "function") window.showToast("Rumus diterapkan ke kolom Rumus T =");
+  }
+
+  fields.addEventListener("click", ev => {
+    if (ev.target.closest("#mwOpenFormulaModal")) openFormulaModal("howto");
+  });
+
+  formulaModal.addEventListener("click", async ev => {
+    if (ev.target === formulaModal || ev.target.closest("[data-close-formula-modal]")) {
+      closeFormulaModal();
+      return;
+    }
+    const tabBtn = ev.target.closest("[data-formula-tab]");
+    if (tabBtn) {
+      setFormulaModalTab(tabBtn.getAttribute("data-formula-tab"));
+      return;
+    }
+    const copyBtn = ev.target.closest("[data-copy-example]");
+    if (copyBtn) {
+      const item = FORMULA_EXAMPLES[Number(copyBtn.getAttribute("data-copy-example"))];
+      if (!item) return;
+      try {
+        await copyTextSafe(item.formula);
+        const label = copyBtn.querySelector("span");
+        if (label) {
+          label.textContent = "Tersalin!";
+          setTimeout(() => { label.textContent = "Salin"; }, 1600);
+        }
+      } catch (_) {
+        if (typeof window.showToast === "function") window.showToast("Gagal menyalin rumus.", true);
+      }
+      return;
+    }
+    const useBtn = ev.target.closest("[data-use-example]");
+    if (useBtn) {
+      const item = FORMULA_EXAMPLES[Number(useBtn.getAttribute("data-use-example"))];
+      if (item) applyFormulaFromModal(item.formula);
+      return;
+    }
+    const useFuncBtn = ev.target.closest("[data-use-func]");
+    if (useFuncBtn) {
+      const fn = FORMULA_FUNCTIONS[Number(useFuncBtn.getAttribute("data-use-func"))];
+      if (fn) applyFormulaFromModal(fn.ex);
+    }
+  });
+
+  window.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && !formulaModal.classList.contains("pointer-events-none")) {
+      closeFormulaModal();
+    }
+  });
   el("mwPreview").addEventListener("click",async()=>{
     const btn=el("mwPreview");btn.disabled=true;
     try{clearTimeout(playgroundTimer);await preview();}
