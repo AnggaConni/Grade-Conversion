@@ -22,7 +22,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div><p class="font-bold text-indigo-950">Manual Conversion Workbench</p>
         <p class="text-sm text-indigo-800">Susun aturan sendiri, uji dengan sampel, lalu konversi. Tidak dibatasi daftar metode tetap.</p></div>
-        <button id="mwTutorialToggle" class="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold">📘 Tutorial</button>
+        <button type="button" id="mwTutorialToggle" class="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold">📘 Tutorial</button>
       </div>
       <p class="mt-2 text-xs text-indigo-800">Kalkulasi dijalankan oleh Python melalui Pyodide. Aturan manual berstatus belum terverifikasi sampai Anda memeriksa sumbernya.</p>
     </div>
@@ -53,10 +53,11 @@
         <label class="text-sm font-semibold md:col-span-2">Sumber / referensi metodologi <span title="URL, dokumen, regulasi, atau asal rumus agar hasil dapat ditelusuri." class="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-[10px] text-slate-500">?</span><input id="mwSource" class="mt-1 w-full rounded-lg border p-2" placeholder="URL, dokumen, regulasi, atau catatan sumber"></label>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button id="mwPreview" class="rounded-lg border px-4 py-2 font-semibold">Preview sampel</button>
-        <button id="mwSave" class="rounded-lg border px-4 py-2 font-semibold">Simpan aturan di browser</button>
-        <button id="mwDownload" class="rounded-lg border px-4 py-2 font-semibold">Ekspor aturan JSON</button>
-        <label class="rounded-lg border px-4 py-2 font-semibold cursor-pointer">Impor aturan JSON<input id="mwImport" type="file" accept=".json,application/json" class="hidden"></label>
+        <button type="button" id="mwPreview" class="rounded-lg border px-4 py-2 font-semibold hover:bg-slate-50">Preview sampel</button>
+        <button type="button" id="mwSave" class="rounded-lg border px-4 py-2 font-semibold hover:bg-slate-50">Simpan aturan di browser</button>
+        <button type="button" id="mwLoadSaved" class="rounded-lg border px-4 py-2 font-semibold hover:bg-slate-50">Muat dari browser</button>
+        <button type="button" id="mwDownload" class="rounded-lg border px-4 py-2 font-semibold hover:bg-slate-50">Ekspor aturan JSON</button>
+        <label class="rounded-lg border px-4 py-2 font-semibold cursor-pointer hover:bg-slate-50">Impor aturan JSON<input id="mwImport" type="file" accept=".json,application/json" class="hidden"></label>
       </div>
       <p id="mwStatus" class="text-xs text-slate-600" aria-live="polite">Isi aturan, lalu jalankan preview untuk memeriksa hasil.</p>
     </div>
@@ -72,7 +73,24 @@
         <label class="text-sm font-semibold">Sekolah / institusi asal (opsional) <span title="Nama sekolah atau universitas asal; akan ditampilkan pada laporan." class="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-[10px] text-slate-500">?</span><input id="mwSchool" class="mt-1 w-full rounded-lg border p-2" placeholder="Nama sekolah / universitas"></label>
       </div>
       <label class="block text-sm font-semibold">Daftar nilai (Mata Pelajaran|Nilai), satu baris per data <span title="Satu mata pelajaran per baris, pisahkan nama dan nilai dengan tanda |. Contoh: Mathematics|85." class="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-[10px] text-slate-500">?</span><textarea id="mwBatch" rows="5" placeholder="Mathematics|85&#10;Science|90&#10;History|A" class="mt-1 w-full rounded-lg border p-3 font-mono text-sm"></textarea></label>
-      <button id="mwConvert" class="rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold text-white">Hitung batch dengan Python</button>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="mwConvert" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 font-semibold text-white disabled:opacity-60">Hitung batch dengan Python</button>
+        <div id="mwExportActions" class="hidden items-center flex-wrap gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Ekspor Laporan:</span>
+          <button type="button" data-export-btn="copy" onclick="copyDocument()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-lg flex items-center gap-1.5 transition-colors text-xs font-semibold shadow-sm disabled:opacity-60 disabled:cursor-not-allowed" title="Salin laporan ke Clipboard">
+            <i class="ph ph-copy text-base"></i> <span data-btn-label>Salin</span>
+          </button>
+          <button type="button" data-export-btn="word" onclick="exportWord()" class="bg-[#2b579a] hover:bg-[#1e3f72] text-white px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors text-xs font-semibold shadow-sm disabled:opacity-60 disabled:cursor-not-allowed" title="Unduh laporan Microsoft Word (.doc)">
+            <i class="ph ph-file-doc text-base"></i> <span data-btn-label>Word (.doc)</span>
+          </button>
+          <button type="button" data-export-btn="pdf" onclick="exportPDF()" class="bg-[#d93025] hover:bg-[#b3261d] text-white px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors text-xs font-semibold shadow-sm disabled:opacity-60 disabled:cursor-not-allowed" title="Unduh laporan PDF ukuran A4">
+            <i class="ph ph-file-pdf text-base"></i> <span data-btn-label>PDF</span>
+          </button>
+          <button type="button" id="mwScrollPreview" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg flex items-center gap-1 text-xs font-semibold transition-colors" title="Lihat pratinjau halaman A4">
+            <i class="ph ph-eye text-base"></i> Preview A4
+          </button>
+        </div>
+      </div>
       <div id="mwBatchResults" class="overflow-x-auto"></div>
     </div>`;
 
@@ -106,32 +124,164 @@
     if(kind==="weighted") rule.components=JSON.parse(el("mwComponents").value);
     return rule;
   }
+  function applyRuleToForm(rule) {
+    if (!rule || typeof rule !== "object" || !rule.kind) throw new Error("Format aturan tidak valid.");
+    el("mwKind").value = rule.kind;
+    renderFields();
+    const set = (id, v) => { if (el(id) && v !== undefined && v !== null) el(id).value = v; };
+    set("mwSource", rule.source ?? "");
+    if (rule.precision !== undefined) set("mwPrecision", rule.precision);
+    if (rule.source_scale) {
+      set("mwSMin", rule.source_scale.min);
+      set("mwSMax", rule.source_scale.max);
+      set("mwDirection", rule.source_scale.direction);
+      set("mwPass", rule.source_scale.pass);
+    }
+    if (rule.target_scale) {
+      set("mwTMin", rule.target_scale.min);
+      set("mwTMax", rule.target_scale.max);
+    }
+    if (rule.formula !== undefined) set("mwFormula", rule.formula);
+    if (rule.anchors || rule.points) set("mwPoints", JSON.stringify(rule.anchors || rule.points, null, 2));
+    if (el("mwExtrapolate") && typeof rule.allow_outside === "boolean") el("mwExtrapolate").checked = rule.allow_outside;
+    if (rule.segments) set("mwSegments", JSON.stringify(rule.segments, null, 2));
+    if (rule.table) set("mwTable", JSON.stringify(rule.table, null, 2));
+    if (rule.intervals) set("mwIntervals", JSON.stringify(rule.intervals, null, 2));
+    if (rule.components) set("mwComponents", JSON.stringify(rule.components, null, 2));
+  }
+
+  try {
+    const savedRaw = localStorage.getItem("grade-conversion-manual-rule");
+    if (savedRaw) applyRuleToForm(JSON.parse(savedRaw));
+  } catch (_) {}
+
   function samples(){return el("mwSamples").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const n=Number(x);return x!==""&&Number.isFinite(n)?n:x;});}
   function table(headers,rows){return `<table class="min-w-full border-collapse text-sm"><thead><tr>${headers.map(h=>`<th class="border bg-slate-50 p-2 text-left">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td class="border p-2">${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;}
-  async function preview(){const rule=readRule();if(!window.gradeConversionAPI)throw new Error("Python runtime belum siap.");const out=await window.gradeConversionAPI.previewManual(rule,samples());el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil","Status"],out.map(x=>[x.nilai_asli,x.nilai_konversi??"—",x.error||"OK"]));el("mwStatus").textContent="Preview selesai. Periksa batas, titik acuan, dan hasil sebelum batch conversion.";}
-  el("mwPreview").addEventListener("click",async()=>{try{await preview();}catch(e){el("mwStatus").textContent=e.message;}});
+  async function preview(){
+    const rule=readRule();
+    if(!window.gradeConversionAPI)throw new Error("API Python tidak tersedia.");
+    el("mwStatus").textContent="Menjalankan preview dengan Python...";
+    const out=await window.gradeConversionAPI.previewManual(rule,samples());
+    el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil","Status"],out.map(x=>[x.nilai_asli,x.nilai_konversi??"—",x.error||"OK"]));
+    el("mwStatus").textContent="Preview selesai. Periksa batas, titik acuan, dan hasil sebelum batch conversion.";
+  }
+  el("mwPreview").addEventListener("click",async()=>{const btn=el("mwPreview");btn.disabled=true;try{await preview();}catch(e){el("mwStatus").textContent=e.message;}finally{btn.disabled=false;}});
   el("mwSave").addEventListener("click",()=>{try{const rule=readRule();localStorage.setItem("grade-conversion-manual-rule",JSON.stringify(rule));el("mwStatus").textContent="Aturan tersimpan di browser ini.";}catch(e){el("mwStatus").textContent=e.message;}});
+  el("mwLoadSaved").addEventListener("click",()=>{try{const saved=localStorage.getItem("grade-conversion-manual-rule");if(!saved)throw new Error("Belum ada aturan yang disimpan di browser ini.");applyRuleToForm(JSON.parse(saved));el("mwStatus").textContent="Aturan dari browser berhasil dimuat. Jalankan preview untuk validasi.";}catch(e){el("mwStatus").textContent=e.message;}});
   el("mwDownload").addEventListener("click",()=>{try{const blob=new Blob([JSON.stringify(readRule(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="manual-conversion-rule.json";a.click();URL.revokeObjectURL(a.href);}catch(e){el("mwStatus").textContent=e.message;}});
-  el("mwImport").addEventListener("change",async ev=>{try{const f=ev.target.files[0];if(!f)return;const rule=JSON.parse(await f.text());el("mwKind").value=rule.kind;renderFields();if(rule.source)el("mwSource").value=rule.source;if(rule.precision!==undefined)el("mwPrecision").value=rule.precision;const set=(id,v)=>{if(el(id)&&v!==undefined)el(id).value=v;};if(rule.source_scale){set("mwSMin",rule.source_scale.min);set("mwSMax",rule.source_scale.max);set("mwDirection",rule.source_scale.direction);set("mwPass",rule.source_scale.pass);}if(rule.target_scale){set("mwTMin",rule.target_scale.min);set("mwTMax",rule.target_scale.max);}if(rule.formula)set("mwFormula",rule.formula);if(rule.anchors||rule.points)set("mwPoints",JSON.stringify(rule.anchors||rule.points,null,2));if(rule.segments)set("mwSegments",JSON.stringify(rule.segments,null,2));if(rule.table)set("mwTable",JSON.stringify(rule.table,null,2));if(rule.intervals)set("mwIntervals",JSON.stringify(rule.intervals,null,2));if(rule.components)set("mwComponents",JSON.stringify(rule.components,null,2));el("mwStatus").textContent="Aturan berhasil dimuat. Jalankan preview untuk validasi.";}catch(e){el("mwStatus").textContent="Gagal impor: "+e.message;}});
+  el("mwImport").addEventListener("change",async ev=>{try{const f=ev.target.files[0];if(!f)return;const rule=JSON.parse(await f.text());applyRuleToForm(rule);el("mwStatus").textContent="Aturan berhasil dimuat. Jalankan preview untuk validasi.";}catch(e){el("mwStatus").textContent="Gagal impor: "+e.message;}finally{ev.target.value="";}});
+  el("mwScrollPreview")?.addEventListener("click",()=>{el("previewPanel")?.scrollIntoView({behavior:"smooth",block:"start"});});
   el("mwConvert").addEventListener("click",async()=>{const btn=el("mwConvert");btn.disabled=true;try{
     const rule=readRule(),lines=el("mwBatch").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     if(!lines.length)throw new Error("Masukkan minimal satu baris nilai.");
+    if(!window.gradeConversionAPI)throw new Error("API Python tidak tersedia.");
+    el("mwStatus").textContent="Menghitung konversi batch dengan Python...";
     const rows=[],reportRows=[];
     for(let i=0;i<lines.length;i++){
-      const p=lines[i].indexOf("|");if(p<1)throw new Error("Baris "+(i+1)+" harus Mata Pelajaran|Nilai.");
+      const p=lines[i].indexOf("|");if(p<1||!lines[i].slice(p+1).trim())throw new Error("Baris "+(i+1)+" harus berformat Mata Pelajaran|Nilai.");
       const subject=lines[i].slice(0,p).trim(),raw=lines[i].slice(p+1).trim(),n=Number(raw),value=Number.isFinite(n)&&raw!==""?n:raw;
-      try{const result=await window.gradeConversionAPI.convertManual(value,rule);rows.push([subject,raw,result.nilai_konversi,result.metode,result.status_metodologi]);reportRows.push({subject,raw,converted:result.nilai_konversi,status:result.status_metodologi});}
-      catch(e){rows.push([subject,raw,"ERROR",e.message,"gagal"]);reportRows.push({subject,raw,converted:"ERROR",status:"gagal"});}
+      try{
+        const result=await window.gradeConversionAPI.convertManual(value,rule);
+        rows.push([subject,raw,result.nilai_konversi,result.metode,result.status_metodologi]);
+        reportRows.push({subject,raw,converted:result.nilai_konversi,formula:result.rumus||result.metode,status:result.status_metodologi});
+      }catch(e){
+        rows.push([subject,raw,"ERROR",e.message,"gagal"]);
+        reportRows.push({subject,raw,converted:"ERROR",formula:e.message,status:"gagal"});
+      }
     }
     el("mwBatchResults").innerHTML=table(["Mata pelajaran","Asal","Konversi","Metode","Status"],rows);
-    const name=el("mwStudentName").value.trim()||"Tidak dicantumkan",school=el("mwSchool").value.trim()||"Tidak dicantumkan",country=el("mwCountry").value.trim()||"Tidak dicantumkan",level=el("mwLevel").value.trim()||"Tidak dicantumkan",date=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-    const report=el("exportableWrapper");
-    if(report){
-      report.querySelectorAll("[data-manual-report]").forEach(n=>n.remove());
-      const body=reportRows.map((r,i)=>"<tr><td style='border:1px solid #cbd5e1;padding:8px;text-align:center'>"+(i+1)+"</td><td style='border:1px solid #cbd5e1;padding:8px'>"+esc(r.subject)+"</td><td style='border:1px solid #cbd5e1;padding:8px;text-align:center'>"+esc(r.raw)+"</td><td style='border:1px solid #cbd5e1;padding:8px;text-align:center'>"+esc(r.converted)+"</td><td style='border:1px solid #cbd5e1;padding:8px'>"+esc(r.status)+"</td></tr>").join("");
-      report.insertAdjacentHTML("beforeend","<section data-manual-report class='a4-page' style='font-family:Arial,sans-serif;color:#0f172a'><div style='border-bottom:3px solid #1d4ed8;padding-bottom:14px;margin-bottom:20px'><h1 style='font-size:22px;font-weight:700;margin:0'>Laporan Konversi Nilai</h1><p style='margin:6px 0 0;color:#475569'>Manual Conversion Workbench · "+esc(date)+"</p></div><table style='width:100%;font-size:13px;margin-bottom:20px'><tr><td style='padding:5px;width:180px'><b>Nama peserta didik</b></td><td style='padding:5px'>"+esc(name)+"</td></tr><tr><td style='padding:5px'><b>Sekolah / institusi asal</b></td><td style='padding:5px'>"+esc(school)+"</td></tr><tr><td style='padding:5px'><b>Negara / sistem asal</b></td><td style='padding:5px'>"+esc(country)+"</td></tr><tr><td style='padding:5px'><b>Jenjang</b></td><td style='padding:5px'>"+esc(level)+"</td></tr><tr><td style='padding:5px'><b>Metodologi</b></td><td style='padding:5px'>"+esc(rule.kind)+"</td></tr><tr><td style='padding:5px'><b>Sumber metodologi</b></td><td style='padding:5px'>"+esc(rule.source||"Tidak dicantumkan")+"</td></tr></table><table style='width:100%;border-collapse:collapse;font-size:12px'><thead><tr style='background:#eff6ff'><th style='border:1px solid #cbd5e1;padding:8px'>No.</th><th style='border:1px solid #cbd5e1;padding:8px;text-align:left'>Mata pelajaran</th><th style='border:1px solid #cbd5e1;padding:8px'>Nilai asal</th><th style='border:1px solid #cbd5e1;padding:8px'>Nilai konversi</th><th style='border:1px solid #cbd5e1;padding:8px'>Status</th></tr></thead><tbody>"+body+"</tbody></table><p style='margin-top:22px;font-size:11px;color:#475569'>Catatan: laporan ini berdasarkan aturan manual yang dimasukkan pengguna. Metodologi belum terverifikasi secara independen dan bukan keputusan penyetaraan resmi.</p></section>");
-      el("resultContent")?.classList.remove("hidden");el("exportTools")?.classList.remove("hidden");if(el("exportTools"))el("exportTools").style.display="flex";
+    const name=el("mwStudentName").value.trim()||"Tidak dicantumkan",school=el("mwSchool").value.trim()||"Tidak dicantumkan",country=el("mwCountry").value.trim()||"Tidak dicantumkan",level=el("mwLevel").value.trim()||"Tidak dicantumkan";
+    const now=new Date(),docYear=now.getFullYear(),docId=Math.floor(1000+Math.random()*9000);
+    const date=now.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+    const report=el("exportableWrapper"),statsBar=el("statsBar");
+    const okCount=reportRows.filter(r=>r.status!=="gagal").length;
+    const errCount=reportRows.length-okCount;
+    if(statsBar){
+      const numericVals=reportRows.map(r=>Number(r.converted)).filter(v=>Number.isFinite(v));
+      const avg=numericVals.length?Number((numericVals.reduce((a,b)=>a+b,0)/numericVals.length).toFixed(2)):"-";
+      const cards=[
+        {grad:"linear-gradient(135deg,#3b82f6,#2563eb)",icon:"ph-books",val:reportRows.length,label:"Mata Pelajaran"},
+        {grad:"linear-gradient(135deg,#10b981,#059669)",icon:"ph-check-circle",val:`${okCount}/${reportRows.length}`,label:"Berhasil Dihitung"},
+        {grad:"linear-gradient(135deg,#06b6d4,#0891b2)",icon:"ph-gauge",val:avg,label:"Rata-rata Hasil"},
+        {grad:"linear-gradient(135deg,#8b5cf6,#6366f1)",icon:"ph-sliders-horizontal",val:rule.kind,label:"Metodologi Manual"}
+      ];
+      statsBar.innerHTML=cards.map((c,i)=>`<div class="stat-card fade-up" style="background:${c.grad};animation-delay:${i*0.07}s"><i class="ph ${c.icon} bg-ico"></i><div class="relative z-10"><p class="text-2xl font-extrabold leading-none truncate">${esc(c.val)}</p><p class="text-[11px] font-medium opacity-90 mt-1">${esc(c.label)}</p></div></div>`).join("");
     }
-    el("mwStatus").textContent="Batch selesai. Laporan siap diekspor ke PDF atau Word. Aturan manual tetap berstatus belum terverifikasi.";
+    if(report){
+      report.innerHTML="";
+      const body=reportRows.map((r,i)=>"<tr>" +
+        "<td style='border:1px solid #000;padding:6px;text-align:center'>"+(i+1)+"</td>" +
+        "<td style='border:1px solid #000;padding:6px'>"+esc(r.subject)+"</td>" +
+        "<td style='border:1px solid #000;padding:6px;text-align:center'>"+esc(r.raw)+"</td>" +
+        "<td style='border:1px solid #000;padding:6px;text-align:center;font-weight:bold'>"+esc(r.converted)+"</td>" +
+        "<td style='border:1px solid #000;padding:6px;font-size:9.5pt'>"+esc(r.status)+"</td>" +
+      "</tr>").join("");
+      const narrative=`Sebanyak ${okCount} dari ${reportRows.length} mata pelajaran berhasil dihitung menggunakan Python Manual Rule Engine dengan metodologi '${rule.kind}' (presisi ${rule.precision} desimal). Sumber rujukan: ${rule.source||"Tidak dicantumkan"}.` + (errCount>0?` Terdapat ${errCount} baris dengan status gagal/ERROR yang wajib diperbaiki sebelum digunakan.`:"") + " Seluruh aturan manual berstatus belum terverifikasi secara independen (manual_tidak_terverifikasi).";
+      const pageHtml=`<div data-manual-report class="a4-page relative fade-up">
+        <div data-word-header style="border-bottom: 3px solid black; padding-bottom: 12px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; text-align: center; gap: 20px;">
+          <div style="width:70px;height:70px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold;border:2px solid #334155;border-radius:50%;flex-shrink:0;">GC</div>
+          <div>
+            <h2 style="font-size: 16pt; font-weight: bold; margin: 0; text-transform: uppercase; line-height: 1.2;">Laporan Konversi Nilai Akademik</h2>
+            <h3 style="font-size: 13pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase; line-height: 1.2;">Manual Conversion Workbench</h3>
+            <p style="font-size: 10pt; margin: 4px 0 0 0;">Laporan hasil perhitungan deterministik Python berdasarkan aturan manual pengguna</p>
+            <p style="font-size: 10pt; margin: 0;">Laman: Alat bantu personal — bukan dokumen resmi pemerintah</p>
+          </div>
+          <div style="width: 70px; flex-shrink: 0;"></div>
+        </div>
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h1 style="font-size: 14pt; font-weight: bold; text-decoration: underline; margin: 0; text-transform: uppercase;">Laporan Konversi Nilai Akademik</h1>
+          <p style="font-size: 11pt; margin: 4px 0 0 0;">ID Laporan: GC-MW-${docId}-${docYear}</p>
+        </div>
+        <table style="width: 100%; font-size: 11pt; margin-bottom: 20px; border: none;">
+          <tr><td style="width: 32%; padding: 3px 0; font-weight: bold;">Nama Peserta Didik</td><td style="width: 2%; padding: 3px 0;">:</td><td data-student-name style="width: 66%; padding: 3px 0;">${esc(name)}</td></tr>
+          <tr><td style="padding: 3px 0; font-weight: bold;">Sekolah / Institusi Asal</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(school)}</td></tr>
+          <tr><td style="padding: 3px 0; font-weight: bold;">Negara / Sistem Asal</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(country)}</td></tr>
+          <tr><td style="padding: 3px 0; font-weight: bold;">Jenjang Pendidikan</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(level)}</td></tr>
+          <tr><td style="padding: 3px 0; font-weight: bold;">Metodologi &amp; Presisi</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">manual_${esc(rule.kind)} (${esc(rule.precision)} desimal)</td></tr>
+          <tr><td style="padding: 3px 0; font-weight: bold;">Sumber Metodologi</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(rule.source||"Tidak dicantumkan")}</td></tr>
+        </table>
+        <div style="font-size: 11pt; margin-bottom: 8px; font-weight: bold;">Tabel Hasil Konversi Nilai:</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 22px;" border="1">
+          <thead>
+            <tr style="background-color: #f1f5f9;">
+              <th style="border: 1px solid #000; padding: 7px; width: 6%; text-align: center;">No</th>
+              <th style="border: 1px solid #000; padding: 7px; width: 40%; text-align: left;">Mata Pelajaran</th>
+              <th style="border: 1px solid #000; padding: 7px; width: 15%; text-align: center;">Nilai Asal</th>
+              <th style="border: 1px solid #000; padding: 7px; width: 16%; text-align: center;">Nilai Konversi</th>
+              <th style="border: 1px solid #000; padding: 7px; width: 23%; text-align: left;">Status Metodologi</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+        <div style="font-size: 11pt; margin-bottom: 8px; font-weight: bold;">Catatan Metodologi &amp; Evaluasi:</div>
+        <div style="font-size: 10.5pt; text-align: justify; line-height: 1.55; margin-bottom: 28px; padding: 12px; border: 1px solid #ccc; background-color: #fafafa;">
+          ${esc(narrative)}
+        </div>
+        <div data-word-signature style="display: flex; justify-content: flex-end; font-size: 11pt; margin-bottom: 20px;">
+          <div style="text-align: center; width: 250px;">
+            <p style="margin: 0 0 4px 0;">Jakarta, ${esc(date)}</p>
+            <p style="margin: 0 0 65px 0;">Pengguna / Pemeriksa,</p>
+            <p style="margin: 0; font-weight: bold; text-decoration: underline;">( ......................................... )</p>
+            <p style="margin: 4px 0 0 0;">Catatan: verifikasi sumber dan metodologi.</p>
+          </div>
+        </div>
+        <div data-doc-footer style="margin-top: auto; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #64748b; font-family: sans-serif;">
+          *Laporan ini disusun menggunakan aturan manual pengguna (status: manual_tidak_terverifikasi), bukan dokumen resmi atau keputusan penyetaraan pemerintah.<br>
+          Wajib dilakukan verifikasi independen terhadap sumber aturan dan transkrip asli.
+        </div>
+      </div>`;
+      report.insertAdjacentHTML("beforeend",pageHtml);
+      if(typeof window.showPreviewResults==="function"){window.showPreviewResults();}
+      else{
+        el("emptyState")?.classList.add("hidden");
+        el("resultContent")?.classList.remove("hidden");
+        el("exportTools")?.classList.remove("hidden");
+        el("exportTools")?.classList.add("flex");
+        el("mwExportActions")?.classList.remove("hidden");
+        el("mwExportActions")?.classList.add("flex");
+      }
+      if(typeof window.showToast==="function")window.showToast("Batch selesai! Laporan siap diekspor ke Word (.doc) atau PDF.");
+    }
+    el("mwStatus").textContent="Batch selesai. Gunakan tombol Word (.doc) atau PDF di atas (atau pada panel Preview Laporan di bawah) untuk mengekspor.";
   }catch(e){el("mwStatus").textContent=e.message;}finally{btn.disabled=false;}});
 })();

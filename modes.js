@@ -9,37 +9,71 @@
     let pyodidePromise = null;
 
     const el = id => document.getElementById(id);
-    const note = message => { el("pythonStatus").textContent = message; };
+    const note = message => {
+        const statusEl = el("pythonStatus");
+        if (statusEl) statusEl.textContent = message;
+    };
     const warn = message => {
-        el("manualWarning").textContent = message;
-        el("manualWarning").classList.remove("hidden");
+        const w = el("manualWarning");
+        if (!w) return;
+        w.textContent = message;
+        w.classList.remove("hidden");
+    };
+    const clearWarn = () => {
+        const w = el("manualWarning");
+        if (!w) return;
+        w.textContent = "";
+        w.classList.add("hidden");
     };
 
-    function chooseMode(nextMode, message = "") {
+    function updateModeButtons(nextMode) {
+        const smartBtn = el("chooseSmartMode");
+        const manualBtn = el("chooseManualMode");
+        if (smartBtn) {
+            smartBtn.classList.toggle("ring-2", nextMode === "smart");
+            smartBtn.classList.toggle("ring-violet-500", nextMode === "smart");
+            smartBtn.classList.toggle("bg-violet-100", nextMode === "smart");
+        }
+        if (manualBtn) {
+            manualBtn.classList.toggle("ring-2", nextMode === "manual");
+            manualBtn.classList.toggle("ring-blue-500", nextMode === "manual");
+            manualBtn.classList.toggle("bg-blue-100", nextMode === "manual");
+        }
+    }
+
+    function chooseMode(nextMode, message = "", options = {}) {
         mode = nextMode;
-        el("manualWorkspace").classList.toggle("hidden", nextMode !== "manual");
-        el("smartWorkspace").classList.toggle("hidden", nextMode !== "smart");
-        el("aiKeyPanel").classList.toggle("hidden", nextMode !== "smart");
+        if (!options.preserveWarning) clearWarn();
+        el("manualWorkspace")?.classList.toggle("hidden", nextMode !== "manual");
+        el("smartWorkspace")?.classList.toggle("hidden", nextMode !== "smart");
+        el("aiKeyPanel")?.classList.toggle("hidden", nextMode !== "smart");
+        el("previewPanel")?.classList.toggle("hidden", !nextMode);
+        updateModeButtons(nextMode);
         el("activeModeNote").textContent = message || (nextMode === "smart"
-            ? "Smart Document: AI membaca dokumen; Python menghitung konversi."
-            : "Manual Mode: input nilai sendiri; tidak membutuhkan AI atau API key.");
+            ? "Smart Document aktif: AI membaca transkrip; Python menghitung seluruh konversi."
+            : "Manual Mode aktif: susun aturan sendiri dan uji dengan Python (tidak membutuhkan API Key).");
+        if (nextMode) {
+            initPython().catch(() => {});
+        }
     }
 
     el("chooseSmartMode").addEventListener("click", () => {
         chooseMode("smart");
-        el("resultContent").classList.add("hidden");
-        el("exportTools").classList.add("hidden");
+        window.resetPreviewState?.();
     });
     el("chooseManualMode").addEventListener("click", () => {
         chooseMode("manual");
-        el("resultContent").classList.add("hidden");
-        el("exportTools").classList.add("hidden");
+        window.resetPreviewState?.();
     });
     el("backToModeChoice").addEventListener("click", () => {
         mode = null;
-        el("manualWorkspace").classList.add("hidden");
-        el("smartWorkspace").classList.add("hidden");
-        el("aiKeyPanel").classList.add("hidden");
+        clearWarn();
+        el("manualWorkspace")?.classList.add("hidden");
+        el("smartWorkspace")?.classList.add("hidden");
+        el("aiKeyPanel")?.classList.add("hidden");
+        el("previewPanel")?.classList.add("hidden");
+        updateModeButtons(null);
+        window.resetPreviewState?.();
         el("activeModeNote").textContent = "Silakan pilih Smart Document atau Manual Mode.";
     });
 
@@ -52,6 +86,9 @@
     async function initPython() {
         if (pyodidePromise) return pyodidePromise;
         pyodidePromise = (async () => {
+            if (typeof loadPyodide !== "function") {
+                throw new Error("Pyodide tidak dapat dimuat. Periksa koneksi internet Anda.");
+            }
             note("Memuat Python runtime dan konfigurasi negara...");
             pyodide = await loadPyodide();
             await pyodide.loadPackage("pyyaml");
@@ -99,18 +136,6 @@ def _manual_preview_json(payload):
     p = json.loads(payload)
     return json.dumps(manual_engine.preview(p["rule"], p["samples"]), ensure_ascii=False)
 `);
-            window.gradeConversionAPI = {
-                convertManual: async (value, rule) => {
-                    await initPython();
-                    pyodide.globals.set("manual_payload", JSON.stringify({value, rule}));
-                    return JSON.parse(await pyodide.runPythonAsync("_manual_convert_json(manual_payload)"));
-                },
-                previewManual: async (rule, samples) => {
-                    await initPython();
-                    pyodide.globals.set("manual_payload", JSON.stringify({rule, samples}));
-                    return JSON.parse(await pyodide.runPythonAsync("_manual_preview_json(manual_payload)"));
-                }
-            };
             note("Python siap. " + loadedConfigs + " konfigurasi negara berhasil dimuat; Manual Rule Engine siap.");
             return pyodide;
         })().catch(error => {
@@ -120,6 +145,23 @@ def _manual_preview_json(payload):
         });
         return pyodidePromise;
     }
+
+    // Expose API immediately so Manual Workbench can lazily initialize Pyodide on first call.
+    window.gradeConversionAPI = {
+        init: () => initPython(),
+        hasYaml: (country, level) => hasYaml(country, level),
+        convertYaml: (country, level, value) => calculate(country, level, value, null),
+        convertManual: async (value, rule) => {
+            const runtime = await initPython();
+            runtime.globals.set("manual_payload", JSON.stringify({ value, rule }));
+            return JSON.parse(await runtime.runPythonAsync("_manual_convert_json(manual_payload)"));
+        },
+        previewManual: async (rule, samples) => {
+            const runtime = await initPython();
+            runtime.globals.set("manual_payload", JSON.stringify({ rule, samples }));
+            return JSON.parse(await runtime.runPythonAsync("_manual_preview_json(manual_payload)"));
+        }
+    };
 
     async function hasYaml(country, level) {
         const runtime = await initPython();
@@ -181,8 +223,9 @@ json.dumps(converted, ensure_ascii=False)
         });
     }
 
-    function gradeLabel(value) {
+    function gradeLabel(value, unit = "skala 0-100") {
         if (value === null || value === undefined || value === "") return "-";
+        if (unit && unit !== "skala 0-100") return "-";
         const n = Number(value);
         if (!Number.isFinite(n)) return "-";
         if (n >= 90) return "Sangat Baik";
@@ -198,37 +241,110 @@ json.dumps(converted, ensure_ascii=False)
         })[char]);
     }
 
+    function buildStudentNarrative(student) {
+        const total = student.subjects.length;
+        const convertedRows = student.subjects.filter(
+            r => r.result && r.result.nilai_konversi !== null && r.result.nilai_konversi !== undefined
+        );
+        const reviewCount = total - convertedRows.length;
+        const methods = [...new Set(convertedRows.map(r => r.result.metode).filter(Boolean))];
+        const statuses = [...new Set(convertedRows.map(r => r.result.status_metodologi).filter(Boolean))];
+        const sources = [...new Set(convertedRows.map(r => r.result.sumber).filter(Boolean))];
+
+        const parts = [
+            `Sebanyak ${convertedRows.length} dari ${total} mata pelajaran berhasil dihitung secara deterministik menggunakan Python` +
+            (methods.length ? ` (metode: ${methods.join(", ")})` : "") + "."
+        ];
+        if (statuses.length) {
+            parts.push(`Status metodologi: ${statuses.join(", ")}.`);
+        }
+        if (sources.length) {
+            parts.push(`Sumber rujukan: ${sources.join("; ")}.`);
+        }
+        if (reviewCount > 0) {
+            parts.push(`Terdapat ${reviewCount} mata pelajaran yang memerlukan pemeriksaan manual karena nilai asli belum terbaca jelas atau berada di luar aturan standar.`);
+        }
+        parts.push("Hasil ini merupakan alat bantu evaluasi akademik dan wajib diverifikasi terhadap dokumen asli.");
+        return parts.join(" ");
+    }
+
     function showConverted(students) {
-            hasil_konversi: students.map(student => ({
-                informasi_siswa: {
-                    nama: student.name || "-",
-                    asal_sekolah: student.school || "-",
-                    negara: student.country || "-",
-                    sistem_nilai_asli: student.grading || "-"
-                },
-                tabel_konversi: student.subjects.map(row => ({
-                    mata_pelajaran: row.subject,
-                    nilai_asli: row.original,
-                    nilai_konversi_100: row.result.nilai_konversi,
-                    predikat: gradeLabel(row.result.nilai_konversi)
-                }))
-            }))
+        const legacy = {
+            hasil_konversi: students.map(student => {
+                const units = [...new Set(student.subjects.map(r => r.result?.satuan).filter(Boolean))];
+                const targetUnit = units.length === 1
+                    ? (units[0] === "skala 0-100" ? "Standar 0-100" : units[0])
+                    : "Standar 0-100";
+                return {
+                    informasi_siswa: {
+                        nama: student.name || "-",
+                        asal_sekolah: student.school || "-",
+                        negara: student.country || "-",
+                        sistem_nilai_asli: student.grading || "-",
+                        satuan_target: targetUnit
+                    },
+                    narasi_laporan: buildStudentNarrative(student),
+                    tabel_konversi: student.subjects.map(row => ({
+                        mata_pelajaran: row.subject,
+                        nilai_asli: row.original,
+                        nilai_konversi_100: row.result.nilai_konversi ?? "Perlu verifikasi",
+                        predikat: row.result.predikat || (
+                            row.result.status_metodologi === "perlu_verifikasi"
+                                ? "Perlu Verifikasi"
+                                : gradeLabel(row.result.nilai_konversi, row.result.satuan)
+                        )
+                    }))
+                };
+            })
         };
         renderResults(legacy);
-        const details = students.flatMap(student => student.subjects);
-        const methodNotes = details.map((row, i) => {
+
+        const wrapper = el("exportableWrapper");
+        const lastStudentPage = wrapper?.querySelector(".a4-page:last-of-type");
+        if (lastStudentPage) lastStudentPage.classList.add("page-break");
+
+        const details = students.flatMap(student =>
+            student.subjects.map(row => ({ studentName: student.name, ...row }))
+        );
+        const methodRows = details.map((row, i) => {
             const r = row.result;
-            return "<p class='text-xs text-slate-600 mb-1'>" +
-                (i + 1) + ". " + escapeHTML(r.metode) + " · " + escapeHTML(r.rumus) +
-                " · Status: " + escapeHTML(r.status_metodologi) +
-                " · Sumber: " + escapeHTML(r.sumber || "Tidak dicantumkan") + "</p>";
+            const prefix = students.length > 1 && row.studentName ? escapeHTML(row.studentName) + " — " : "";
+            return `<tr>
+                <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${i + 1}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 6px;">${prefix}${escapeHTML(row.subject)}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${escapeHTML(r.metode)}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 6px; font-family: monospace; font-size: 9pt;">${escapeHTML(r.rumus)}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 6px; text-align: center;">${escapeHTML(r.status_metodologi)}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 6px;">${escapeHTML(r.sumber || "Tidak dicantumkan")}</td>
+            </tr>`;
         }).join("");
-        el("exportableWrapper").insertAdjacentHTML("beforeend",
-            "<div class='a4-page text-xs'><h3 class='font-bold text-sm mb-2'>Rincian Metodologi Perhitungan</h3>" +
-            methodNotes + "<p class='mt-3 text-amber-700'>Hasil merupakan bantuan evaluasi dan memerlukan verifikasi pejabat/institusi berwenang.</p></div>");
-        el("resultContent").classList.remove("hidden");
-        el("exportTools").classList.remove("hidden");
-        el("exportTools").style.display = "flex";
+
+        wrapper.insertAdjacentHTML("beforeend",
+            `<br clear="all" style="mso-special-character:line-break;page-break-before:always" class="page-break-word" />
+            <div class="a4-page fade-up" style="font-size: 10pt;">
+                <div style="border-bottom: 2px solid #1e293b; padding-bottom: 10px; margin-bottom: 16px;">
+                    <h3 style="font-size: 13pt; font-weight: bold; margin: 0;">Lampiran: Rincian Metodologi Perhitungan</h3>
+                    <p style="font-size: 9.5pt; color: #475569; margin: 4px 0 0 0;">Jejak audit rumus, status verifikasi konfigurasi, dan sumber rujukan setiap mata pelajaran</p>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 18px;" border="1">
+                    <thead>
+                        <tr style="background-color: #f1f5f9;">
+                            <th style="border: 1px solid #cbd5e1; padding: 6px; width: 5%; text-align: center;">No</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 6px; width: 25%; text-align: left;">Mata Pelajaran</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 6px; width: 14%; text-align: center;">Metode</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 6px; width: 26%; text-align: left;">Rumus / Pemetaan</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 6px; width: 14%; text-align: center;">Status</th>
+                            <th style="border: 1px solid #cbd5e1; padding: 6px; width: 16%; text-align: left;">Sumber</th>
+                        </tr>
+                    </thead>
+                    <tbody>${methodRows}</tbody>
+                </table>
+                <div data-doc-footer style="margin-top: auto; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 8.5pt; color: #92400e; font-family: sans-serif;">
+                    Catatan: Hasil merupakan bantuan evaluasi akademik dan memerlukan verifikasi pejabat atau institusi berwenang terhadap transkrip asli.
+                </div>
+            </div>`
+        );
+        window.showPreviewResults?.();
     }
 
     async function runManual() {
@@ -314,16 +430,77 @@ Kembalikan JSON valid saja:
             }
         );
         if (!response.ok) {
-            const body = await response.json();
-            throw new Error(body.error?.message || "Gagal membaca dokumen dengan Gemini.");
+            const body = await response.json().catch(() => ({}));
+            throw new Error(body.error?.message || `Gagal membaca dokumen dengan Gemini (HTTP ${response.status}).`);
         }
         const body = await response.json();
         const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error("AI tidak menghasilkan data ekstraksi.");
-        const extracted = JSON.parse(text.replace(/```json/gi, "").replace(/```/g, "").trim());
+        let extracted;
+        try {
+            extracted = JSON.parse(text.replace(/```json/gi, "").replace(/```/g, "").trim());
+        } catch (_) {
+            throw new Error("Respons ekstraksi AI bukan format JSON yang valid. Silakan coba kembali.");
+        }
         if (!Array.isArray(extracted.students) || !extracted.students.length)
             throw new Error("Tidak ditemukan data siswa pada dokumen.");
         return extracted.students;
+    }
+
+    function populateManualFallback(students) {
+        const first = students[0] || {};
+        const batchText = students.flatMap(student =>
+            (student.subjects || []).map(row =>
+                (students.length > 1 ? (student.name || "Siswa") + " - " : "") +
+                (row.subject_original || "Mata pelajaran") + "|" +
+                (row.grade_original === null || row.grade_original === undefined ? "" : row.grade_original)
+            )
+        ).join("\n");
+
+        // Legacy fallback inputs
+        if (el("manualCountry")) el("manualCountry").value = first.country_code || "";
+        if (el("manualLevel")) el("manualLevel").value = first.education_level || "";
+        if (el("manualMethod")) {
+            el("manualMethod").value = "proportional";
+            el("manualMethod").dispatchEvent(new Event("change"));
+        }
+        if (first.source_scale) {
+            if (first.source_scale.min !== null && first.source_scale.min !== undefined && el("srcMin"))
+                el("srcMin").value = first.source_scale.min;
+            if (first.source_scale.max !== null && first.source_scale.max !== undefined && el("srcMax"))
+                el("srcMax").value = first.source_scale.max;
+            if ((first.source_scale.direction === "desc" || first.source_scale.direction === "asc") && el("srcDirection"))
+                el("srcDirection").value = first.source_scale.direction;
+        }
+        if (el("manualGrades")) el("manualGrades").value = batchText;
+
+        // Active Manual Workbench inputs (manual-workbench.js)
+        if (el("mwCountry")) el("mwCountry").value = first.country_code || "";
+        if (el("mwLevel")) el("mwLevel").value = first.education_level || "";
+        if (el("mwStudentName")) el("mwStudentName").value = first.name || "";
+        if (el("mwSchool")) el("mwSchool").value = first.school || "";
+        if (el("mwBatch")) el("mwBatch").value = batchText;
+
+        const hasLetterGrade = students.some(st =>
+            (st.subjects || []).some(r =>
+                r.grade_original !== null &&
+                r.grade_original !== undefined &&
+                String(r.grade_original).trim() !== "" &&
+                !Number.isFinite(Number(r.grade_original))
+            )
+        );
+        if (el("mwKind")) {
+            el("mwKind").value = hasLetterGrade ? "table" : "linear";
+            el("mwKind").dispatchEvent(new Event("change"));
+        }
+        if (!hasLetterGrade && first.source_scale) {
+            if (first.source_scale.min !== null && first.source_scale.min !== undefined && el("mwSMin"))
+                el("mwSMin").value = first.source_scale.min;
+            if (first.source_scale.max !== null && first.source_scale.max !== undefined && el("mwSMax"))
+                el("mwSMax").value = first.source_scale.max;
+            if ((first.source_scale.direction === "desc" || first.source_scale.direction === "asc") && el("mwDirection"))
+                el("mwDirection").value = first.source_scale.direction;
+        }
     }
 
     async function runSmart() {
@@ -341,30 +518,15 @@ Kembalikan JSON valid saja:
                 }
             }
             if (!yamlReady) {
-                const first = students[0];
-                el("manualCountry").value = first.country_code || "";
-                el("manualLevel").value = first.education_level || "";
-                el("manualMethod").value = "proportional";
-                el("manualMethod").dispatchEvent(new Event("change"));
-                if (first.source_scale) {
-                    if (first.source_scale.min !== null && first.source_scale.min !== undefined)
-                        el("srcMin").value = first.source_scale.min;
-                    if (first.source_scale.max !== null && first.source_scale.max !== undefined)
-                        el("srcMax").value = first.source_scale.max;
-                    if (first.source_scale.direction === "desc" || first.source_scale.direction === "asc")
-                        el("srcDirection").value = first.source_scale.direction;
-                }
-                el("manualGrades").value = students.flatMap(student =>
-                    (student.subjects || []).map(row =>
-                        (students.length > 1 ? (student.name || "Siswa") + " - " : "") +
-                        (row.subject_original || "Mata pelajaran") + "|" +
-                        (row.grade_original === null || row.grade_original === undefined ? "" : row.grade_original)
-                    )
-                ).join("\n");
-                warn("YAML untuk negara/jenjang yang terdeteksi tidak tersedia. Sistem otomatis beralih ke Manual Mode. Periksa data hasil ekstraksi, lengkapi kode negara/jenjang, lalu pilih rumus atau tabel konversi. Tidak ada nilai yang dikonversi oleh AI.");
+                populateManualFallback(students);
+                warn("YAML untuk negara/jenjang yang terdeteksi tidak tersedia. Sistem otomatis beralih ke Manual Mode dan menyalin data hasil ekstraksi. Periksa data, tentukan aturan konversi, uji preview, lalu jalankan batch. Tidak ada nilai yang dikonversi oleh AI.");
                 hideLoading();
-                chooseMode("manual", "Smart Document otomatis dialihkan ke Manual Mode karena konfigurasi YAML tidak tersedia.");
-                showToast("Ekstraksi selesai; YAML tidak tersedia. Lanjutkan dengan aturan manual.", true);
+                chooseMode(
+                    "manual",
+                    "Smart Document otomatis dialihkan ke Manual Mode karena konfigurasi YAML negara/jenjang belum tersedia.",
+                    { preserveWarning: true }
+                );
+                showToast("Ekstraksi selesai; YAML tidak tersedia. Lanjutkan di Manual Mode.", true);
                 return;
             }
 
@@ -384,19 +546,38 @@ Kembalikan JSON valid saja:
                         });
                         continue;
                     }
-                    const result = await calculate(student.country_code, student.education_level, row.grade_original);
-                    subjects.push({ subject: row.subject_original || "-", original: row.grade_original, result });
+                    try {
+                        const result = await calculate(student.country_code, student.education_level, row.grade_original);
+                        subjects.push({ subject: row.subject_original || "-", original: row.grade_original, result });
+                    } catch (convErr) {
+                        subjects.push({
+                            subject: row.subject_original || "-",
+                            original: row.grade_original,
+                            result: {
+                                nilai_konversi: null,
+                                metode: "perlu_verifikasi",
+                                rumus: convErr.message || "Tidak dapat dikonversi dengan aturan standar",
+                                status_metodologi: "perlu_verifikasi",
+                                sumber: ""
+                            }
+                        });
+                    }
                 }
                 convertedStudents.push({
                     name: student.name, school: student.school, country: student.country_code,
                     grading: student.grading_system, subjects
                 });
             }
-            hideLoading();
+            if (typeof finishLoading === "function") {
+                await finishLoading();
+            } else {
+                hideLoading();
+            }
             showConverted(convertedStudents);
-            showToast("AI selesai membaca dokumen; Python menghitung konversi.");
+            showToast("AI selesai membaca dokumen; Python berhasil menghitung konversi.");
         } catch (error) {
             hideLoading();
+            window.resetPreviewState?.();
             throw error;
         }
     }
