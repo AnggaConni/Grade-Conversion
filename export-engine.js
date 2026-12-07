@@ -283,7 +283,7 @@
         const measureStage = document.createElement("div");
         measureStage.setAttribute(
             "style",
-            `position:fixed;left:-12000px;top:0;width:${A4_WIDTH_PX}px;background:#ffffff;visibility:hidden;pointer-events:none;z-index:-9999;`
+            `position:fixed;left:0;top:0;width:${A4_WIDTH_PX}px;background:#ffffff;opacity:0.01;pointer-events:none;z-index:-9999;overflow:visible;`
         );
         document.body.appendChild(measureStage);
 
