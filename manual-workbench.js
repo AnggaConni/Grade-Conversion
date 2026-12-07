@@ -62,9 +62,10 @@
       <p id="mwStatus" class="text-xs text-slate-600" aria-live="polite">Isi aturan, lalu jalankan preview untuk memeriksa hasil.</p>
     </div>
     <div class="rounded-xl border bg-white p-4 space-y-3">
-      <h3 class="font-bold">Conversion Playground</h3>
-      <label class="block text-sm font-semibold">Nilai uji, pisahkan dengan koma<input id="mwSamples" value="0, 60, 75, 85, 100" class="mt-1 w-full rounded-lg border p-2"></label>
-      <div id="mwPreviewResults" class="overflow-x-auto text-sm text-slate-600">Hasil preview akan tampil di sini.</div>
+      <div class="flex flex-wrap items-center gap-1"><h3 class="font-bold">Conversion Playground</h3><span title="Laboratorium untuk mencoba beberapa nilai menggunakan aturan yang sedang aktif di Rule Builder. Hasil diperbarui otomatis saat nilai atau aturan berubah. Perhitungan memakai Python Manual Rule Engine yang sama dengan Batch Conversion. Jika nilai berada di luar rentang dan extrapolation tidak diizinkan, hasil akan ditandai Out of Range." aria-label="Bantuan Conversion Playground" class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold text-slate-500">?</span></div>
+      <label class="block text-sm font-semibold">Nilai uji, pisahkan dengan koma <span title="Masukkan angka yang ingin diuji, misalnya 0, 60, 75, 85, 100. Setiap angka dihitung secara terpisah dengan aturan aktif." aria-label="Bantuan nilai uji" class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold text-slate-500">?</span><input id="mwSamples" value="0, 60, 75, 85, 100" class="mt-1 w-full rounded-lg border p-2"></label>
+      <p class="text-xs text-slate-500">Hasil dihitung otomatis dengan aturan aktif di Rule Builder. Tidak perlu menekan tombol batch.</p>
+      <div id="mwPreviewResults" class="overflow-x-auto text-sm text-slate-600" aria-live="polite">Menyiapkan preview...</div>
     </div>
     <div class="rounded-xl border bg-white p-4 space-y-3">
       <h3 class="font-bold">Batch Conversion</h3>
@@ -181,15 +182,51 @@
     return {category:"calculation_error",status:"Calculation Error",detail:message};
   }
   function table(headers,rows){return `<table class="min-w-full border-collapse text-sm"><thead><tr>${headers.map(h=>`<th class="border bg-slate-50 p-2 text-left">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td class="border p-2">${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;}
+  let playgroundTimer=null,playgroundRequest=0,playgroundQueue=Promise.resolve();
   async function preview(){
     const rule=readRule();
     if(!window.gradeConversionAPI)throw new Error("API Python tidak tersedia.");
-    el("mwStatus").textContent="Menjalankan preview dengan Python...";
-    const out=await window.gradeConversionAPI.previewManual(rule,samples());
-    el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil","Status","Keterangan"],out.map(x=>{const issue=x.error?describeConversionError(x.error,rule):null;return [x.nilai_asli,x.nilai_konversi??"—",issue?.status||"OK",issue?.detail||"—"];}));
-    el("mwStatus").textContent="Preview selesai. Periksa batas, titik acuan, dan hasil sebelum batch conversion.";
+    const values=samples();
+    if(!values.length){
+      el("mwPreviewResults").textContent="Masukkan minimal satu nilai untuk melihat hasil.";
+      return;
+    }
+    const requestId=++playgroundRequest;
+    el("mwPreviewResults").textContent="Menghitung preview dengan Python...";
+    playgroundQueue=playgroundQueue.then(async()=>{
+      if(requestId!==playgroundRequest)return;
+      const out=await window.gradeConversionAPI.previewManual(rule,values);
+      if(requestId!==playgroundRequest)return;
+      el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil konversi","Status","Keterangan"],out.map(x=>{
+        const issue=x.error?describeConversionError(x.error,rule):null;
+        const status=issue?.status||"Berhasil — belum terverifikasi";
+        return [x.nilai_asli,x.nilai_konversi??"—",status,issue?.detail||"Aturan manual belum diverifikasi secara independen."];
+      }));
+      el("mwStatus").textContent="Playground diperbarui menggunakan Python Manual Rule Engine.";
+    }).catch(error=>{
+      if(requestId===playgroundRequest){
+        el("mwPreviewResults").textContent="Preview belum dapat dihitung: "+cleanPythonError(error);
+        el("mwStatus").textContent="Periksa aturan dan parameter di Rule Builder.";
+      }
+    });
+    await playgroundQueue;
   }
-  el("mwPreview").addEventListener("click",async()=>{const btn=el("mwPreview");btn.disabled=true;try{await preview();}catch(e){el("mwStatus").textContent=e.message;}finally{btn.disabled=false;}});
+  function schedulePlaygroundPreview(){
+    clearTimeout(playgroundTimer);
+    playgroundTimer=setTimeout(()=>{preview().catch(error=>{el("mwPreviewResults").textContent="Preview belum dapat dihitung: "+cleanPythonError(error);});},350);
+  }
+  el("mwSamples").addEventListener("input",schedulePlaygroundPreview);
+  el("mwRuleFields").addEventListener("input",schedulePlaygroundPreview);
+  el("mwRuleFields").addEventListener("change",schedulePlaygroundPreview);
+  el("mwKind").addEventListener("change",schedulePlaygroundPreview);
+  el("mwPrecision").addEventListener("input",schedulePlaygroundPreview);
+  el("mwPreview").addEventListener("click",async()=>{
+    const btn=el("mwPreview");btn.disabled=true;
+    try{clearTimeout(playgroundTimer);await preview();}
+    catch(e){el("mwPreviewResults").textContent="Preview belum dapat dihitung: "+cleanPythonError(e);el("mwStatus").textContent="Periksa aturan dan parameter di Rule Builder.";}
+    finally{btn.disabled=false;}
+  });
+  schedulePlaygroundPreview();
   el("mwSave").addEventListener("click",()=>{try{const rule=readRule();localStorage.setItem("grade-conversion-manual-rule",JSON.stringify(rule));el("mwStatus").textContent="Aturan tersimpan di browser ini.";}catch(e){el("mwStatus").textContent=e.message;}});
   el("mwLoadSaved").addEventListener("click",()=>{try{const saved=localStorage.getItem("grade-conversion-manual-rule");if(!saved)throw new Error("Belum ada aturan yang disimpan di browser ini.");applyRuleToForm(JSON.parse(saved));el("mwStatus").textContent="Aturan dari browser berhasil dimuat. Jalankan preview untuk validasi.";}catch(e){el("mwStatus").textContent=e.message;}});
   el("mwDownload").addEventListener("click",()=>{try{const blob=new Blob([JSON.stringify(readRule(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="manual-conversion-rule.json";a.click();URL.revokeObjectURL(a.href);}catch(e){el("mwStatus").textContent=e.message;}});
