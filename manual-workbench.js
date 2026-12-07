@@ -219,7 +219,7 @@
     const now=new Date(),docYear=now.getFullYear(),docId=Math.floor(1000+Math.random()*9000);
     const date=now.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
     const report=el("exportableWrapper"),statsBar=el("statsBar");
-    const okCount=reportRows.filter(r=>r.status!=="gagal").length;
+    const okCount=reportRows.filter(r=>r.status!=="gagal"&&r.status!=="Out of Range"&&r.status!=="Calculation Error").length;
     const errCount=reportRows.length-okCount;
     const outOfRangeCount=reportRows.filter(r=>r.status==="Out of Range").length;
     const calculationErrorCount=reportRows.filter(r=>r.status==="Calculation Error").length;
