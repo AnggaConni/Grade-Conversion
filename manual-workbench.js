@@ -33,7 +33,7 @@
       <details><summary class="cursor-pointer font-semibold">3. Gunakan titik acuan atau tabel</summary><p class="mt-2 text-slate-600">Setiap pasangan titik menghubungkan nilai sumber dengan nilai target. Untuk kategori seperti A/B/C, gunakan tabel. Untuk rentang angka dengan hasil tetap, gunakan interval.</p></details>
       <details><summary class="cursor-pointer font-semibold">4. Tulis rumus khusus</summary><p class="mt-2 text-slate-600">Variabel: A (nilai input), min, max, pass, target_min, target_max. Operator: + − * / ** %. Fungsi: abs, min, max, round, sqrt, log, ln, exp, floor, ceil. Contoh: 75 + (A - pass) / (max - pass) * 25. Tidak mendukung kode Python bebas.</p></details>
       <details><summary class="cursor-pointer font-semibold">5. Preview dan validasi</summary><p class="mt-2 text-slate-600">Uji beberapa nilai termasuk batas minimum, batas maksimum, nilai lulus, dan nilai di luar rentang. Periksa hasil serta rumus sebelum menjalankan konversi batch.</p></details>
-      <details><summary class="cursor-pointer font-semibold">6. Weighted Aggregate dan Subject-level Weighted</summary><p class="mt-2 text-slate-600">Weighted Aggregate menggabungkan komponen menjadi satu hasil. Subject-level Weighted menghitung hasil terpisah untuk setiap mata pelajaran. Nama mata pelajaran pada Batch Conversion harus cocok dengan nama di JSON. Pisahkan objek JSON dengan koma dan jangan menambahkan koma setelah objek terakhir.</p></details><details><summary class="cursor-pointer font-semibold">7. Sumber dan status</summary><p class="mt-2 text-slate-600">Catat tautan/dokumen sumber dan status verifikasi. Hasil manual diberi label manual_tidak_terverifikasi; aplikasi tidak menyatakannya sebagai standar resmi.</p></details>
+      <details><summary class="cursor-pointer font-semibold">6. Sumber dan status</summary><p class="mt-2 text-slate-600">Catat tautan/dokumen sumber dan status verifikasi. Hasil manual diberi label manual_tidak_terverifikasi; aplikasi tidak menyatakannya sebagai standar resmi.</p></details>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
       <label class="text-sm font-semibold">Negara / kode (opsional) <span title="Kode negara atau nama sistem penilaian asal. Contoh: DE untuk Jerman, CN untuk Tiongkok, atau CUSTOM untuk aturan sendiri." class="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-[10px] text-slate-500">?</span><input id="mwCountry" class="mt-1 w-full rounded-lg border p-2" placeholder="DE / CN / CUSTOM"></label>
@@ -42,7 +42,7 @@
         <option value="linear">Linear / proportional</option><option value="anchored">Anchored (dua atau lebih titik)</option>
         <option value="multipoint">Multi-point interpolation</option><option value="piecewise">Piecewise (per segmen)</option>
         <option value="table">Direct mapping / lookup table</option><option value="interval">Interval / range mapping</option>
-        <option value="formula">Custom mathematical formula</option><option value="weighted">Weighted Aggregate — gabungan komponen</option><option value="subject_weighted">Subject-level Weighted — per mata pelajaran</option>
+        <option value="formula">Custom mathematical formula</option><option value="weighted">Weighted components</option>
       </select></label>
     </div>
     <div class="rounded-xl border bg-white p-4 space-y-3">
@@ -117,19 +117,17 @@
   const tip = message => `<span title="${esc(message)}" aria-label="Bantuan: ${esc(message)}" class="ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold text-slate-500 align-middle">?</span>`;
   const field = (label,id,value,type="number",help="") => `<label class="text-sm font-semibold">${label}${help?tip(help):""}<input id="${id}" type="${type}" value="${value}" class="mt-1 w-full rounded-lg border p-2"></label>`;
   const textarea = (label,id,value,rows=5,help="") => `<label class="block text-sm font-semibold">${label}${help?tip(help):""}<textarea id="${id}" rows="${rows}" class="mt-1 w-full rounded-lg border p-2 font-mono text-xs">${esc(value)}</textarea></label>`;
-  const jsonGuide = (title,description,example="") => `<div class="mb-2 rounded-lg border border-sky-100 bg-sky-50 p-3 text-xs leading-relaxed text-sky-950"><b>${title}</b><p class="mt-1">${description}</p><ul class="mt-2 list-disc space-y-1 pl-4"><li>Satu data/objek ditulis di dalam kurung kurawal <code>{ }</code>.</li><li>Gunakan koma <code>,</code> untuk memisahkan objek atau pasangan data.</li><li>Jangan menambahkan koma setelah objek/data terakhir.</li><li>Nama kolom dan teks memakai tanda kutip; angka tidak memakai tanda kutip.</li></ul>${example?`<p class="mt-2"><b>Contoh:</b> ${example}</p>`:""}</div>`;
   const fields = el("mwRuleFields");
   function renderFields() {
     const kind=el("mwKind").value;
     if(kind==="linear") fields.innerHTML=`<div class="mb-3 grid gap-2 md:grid-cols-2"><div class="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950"><b>1. Nilai asal</b><p class="mt-1">Angka yang tertulis di rapor/transkrip dan ingin Anda ubah. Contoh: 0 sampai 100.</p></div><div class="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-950"><b>2. Nilai hasil</b><p class="mt-1">Skala baru yang ingin dipakai setelah dikonversi. Contoh: 1 sampai 4.</p></div></div><div class="mb-3 rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-700"><b>Contoh cara membaca:</b> jika nilai asal 0–100 ingin diubah ke skala 1–4, isi dua kolom Nilai asal dengan 0 dan 100, lalu dua kolom Nilai hasil dengan 1 dan 4. Artinya angka 0 dari rapor menjadi 1, sedangkan angka 100 menjadi 4 (jika memilih Ascending).</div><div class="grid grid-cols-2 md:grid-cols-5 gap-3">${field("Nilai asal minimum","mwSMin","0","number","Batas paling rendah pada skala yang tertulis di dokumen asal. Contoh: 0 jika rapor memakai skala 0–100.")}${field("Nilai asal maksimum","mwSMax","100","number","Batas paling tinggi pada skala yang tertulis di dokumen asal. Contoh: 100 jika rapor memakai skala 0–100.")}${field("Nilai hasil minimum","mwTMin","0","number","Batas paling rendah pada skala baru yang Anda inginkan. Contoh: 1 jika skala hasil adalah 1–4.")}${field("Nilai hasil maksimum","mwTMax","100","number","Batas paling tinggi pada skala baru yang Anda inginkan. Contoh: 4 jika skala hasil adalah 1–4.")}<label class="text-sm font-semibold">Arah perubahan${tip("Ascending (searah): nilai asal yang lebih tinggi menghasilkan nilai hasil yang lebih tinggi. Descending (terbalik): nilai asal yang lebih tinggi justru menghasilkan nilai hasil lebih rendah. Pilih sesuai arti skala nilai yang sebenarnya.")}<select id="mwDirection" class="mt-1 w-full rounded-lg border p-2"><option value="asc">Ascending — searah</option><option value="desc">Descending — terbalik</option></select></label></div>`;
-    else if(kind==="anchored") fields.innerHTML=`<div class="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-950"><b>Gunakan tepat 2 titik.</b> Titik pertama menentukan pasangan nilai awal; titik kedua menentukan pasangan nilai akhir. Aplikasi menarik satu garis lurus di antara keduanya.</div>${jsonGuide("Cara mengisi titik acuan","Ubah angka setelah source (nilai asal) dan target (nilai tujuan). Untuk menambah titik, salin satu objek lengkap dan pisahkan antarobjek dengan koma.")}${textarea("Dua titik patokan (JSON)","mwPoints",'[\n  {"source": 0, "target": 40},\n  {"source": 100, "target": 100}\n]',5,"Harus tepat dua pasangan source dan target. Contoh: 0 menjadi 40, lalu 100 menjadi 100.")}<label class="flex items-center gap-2 text-sm"><input id="mwExtrapolate" type="checkbox"> Izinkan perhitungan di luar dua titik</label>`;
-    else if(kind==="multipoint") fields.innerHTML=`<div class="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-950"><b>Gunakan minimal 3 titik.</b> Setiap titik tambahan dapat mengubah kemiringan garis. Nilai di antara dua titik dihitung berdasarkan pasangan titik terdekat.</div>${jsonGuide("Cara menambah titik","Satu objek berisi satu pasangan source dan target. Untuk menambah titik, salin satu objek lengkap dan beri koma di antara objek.")}${textarea("Daftar titik acuan (minimal 3 titik)","mwPoints",'[\n  {"source": 0, "target": 40},\n  {"source": 60, "target": 70},\n  {"source": 80, "target": 85},\n  {"source": 100, "target": 100}\n]',7,"Tambahkan minimal tiga pasangan source dan target. Urutan titik akan diurutkan berdasarkan source.")}<label class="flex items-center gap-2 text-sm"><input id="mwExtrapolate" type="checkbox"> Izinkan perhitungan di luar titik pertama/terakhir</label>`;
-    else if(kind==="piecewise") fields.innerHTML=`<div class="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><b>Aturan per segmen.</b> Pecah skala asal menjadi beberapa rentang. Setiap rentang dapat memakai metode Linear (hasil bergerak bertahap) atau Tetap (semua nilai dalam rentang menghasilkan angka yang sama).</div>${jsonGuide("Cara menambah segmen","Satu objek mewakili satu rentang. Salin objek untuk menambah rentang baru. Pastikan batas rentang berurutan dan tidak tumpang tindih.")}${textarea("Daftar aturan segmen (JSON)","mwSegments",'[\n  {"source_min": 0, "source_max": 59, "target_min": 0, "target_max": 59, "method": "linear"},\n  {"source_min": 60, "source_max": 79, "target_min": 60, "target_max": 79, "method": "linear"},\n  {"source_min": 80, "source_max": 100, "target_value": 100, "method": "constant"}\n]',9,"Setiap segmen memiliki source_min dan source_max. Untuk method linear, isi target_min dan target_max. Untuk method constant, isi target_value.")}`;
-    else if(kind==="table") fields.innerHTML=`${jsonGuide("Cara menambah pasangan nilai","Setiap pasangan berisi satu kunci nilai asal dan satu nilai tujuan. Tambahkan koma setelah pasangan sebelumnya, lalu tulis pasangan berikutnya.")}${textarea("Tabel nilai sumber → target (JSON)","mwTable",'{"A": 95, "B": 85, "C": 75, "D": 65, "F": 50}',5);
-    else if(kind==="interval") fields.innerHTML=`${jsonGuide("Cara menambah rentang nilai","Satu objek mewakili satu rentang: min adalah batas bawah, max batas atas, target adalah hasil tetap. Gunakan koma di antara objek.")}${textarea("Interval JSON — batas inklusif min/max dan nilai target","mwIntervals",'[\n  {"min": 0, "max": 59, "target": 50},\n  {"min": 60, "max": 79, "target": 70},\n  {"min": 80, "max": 100, "target": 90}\n]',7);
+    else if(kind==="anchored") fields.innerHTML=`<div class="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-950"><b>Gunakan tepat 2 titik.</b> Titik pertama menentukan pasangan nilai awal; titik kedua menentukan pasangan nilai akhir. Aplikasi menarik satu garis lurus di antara keduanya.</div>${textarea("Dua titik patokan (JSON)","mwPoints",'[\n  {"source": 0, "target": 40},\n  {"source": 100, "target": 100}\n]',5,"Harus tepat dua pasangan source dan target. Contoh: 0 menjadi 40, lalu 100 menjadi 100.")}<label class="flex items-center gap-2 text-sm"><input id="mwExtrapolate" type="checkbox"> Izinkan perhitungan di luar dua titik</label>`;
+    else if(kind==="multipoint") fields.innerHTML=`<div class="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-950"><b>Gunakan minimal 3 titik.</b> Setiap titik tambahan dapat mengubah kemiringan garis. Nilai di antara dua titik dihitung berdasarkan pasangan titik terdekat.</div>${textarea("Daftar titik acuan (minimal 3 titik)","mwPoints",'[\n  {"source": 0, "target": 40},\n  {"source": 60, "target": 70},\n  {"source": 80, "target": 85},\n  {"source": 100, "target": 100}\n]',7,"Tambahkan minimal tiga pasangan source dan target. Urutan titik akan diurutkan berdasarkan source.")}<label class="flex items-center gap-2 text-sm"><input id="mwExtrapolate" type="checkbox"> Izinkan perhitungan di luar titik pertama/terakhir</label>`;
+    else if(kind==="piecewise") fields.innerHTML=`<div class="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><b>Aturan per segmen.</b> Pecah skala asal menjadi beberapa rentang. Setiap rentang dapat memakai metode Linear (hasil bergerak bertahap) atau Tetap (semua nilai dalam rentang menghasilkan angka yang sama).</div>${textarea("Daftar aturan segmen (JSON)","mwSegments",'[\n  {"source_min": 0, "source_max": 59, "target_min": 0, "target_max": 59, "method": "linear"},\n  {"source_min": 60, "source_max": 79, "target_min": 60, "target_max": 79, "method": "linear"},\n  {"source_min": 80, "source_max": 100, "target_value": 100, "method": "constant"}\n]',9,"Setiap segmen memiliki source_min dan source_max. Untuk method linear, isi target_min dan target_max. Untuk method constant, isi target_value.")}`;
+    else if(kind==="table") fields.innerHTML=textarea("Tabel nilai sumber → target (JSON)","mwTable",'{"A": 95, "B": 85, "C": 75, "D": 65, "F": 50}',5);
+    else if(kind==="interval") fields.innerHTML=textarea("Interval JSON — batas inklusif min/max dan nilai target","mwIntervals",'[\n  {"min": 0, "max": 59, "target": 50},\n  {"min": 60, "max": 79, "target": 70},\n  {"min": 80, "max": 100, "target": 90}\n]',7);
     else if(kind==="formula") fields.innerHTML=`<div class="grid grid-cols-2 gap-3">${field("Sumber minimum","mwSMin","0")}${field("Sumber maksimum","mwSMax","100")}${field("Target minimum","mwTMin","0")}${field("Target maksimum","mwTMax","100")}</div>${field("Rumus T =","mwFormula","75 + (A - pass) / (max - pass) * 25","text")}<p class="text-xs text-slate-500">Variabel: A, min, max, pass, target_min, target_max. Gunakan * untuk perkalian dan ** untuk pangkat.</p>${field("Batas lulus (pass)","mwPass","60")}`;
-    else if(kind==="weighted") fields.innerHTML=`<div class="mb-3 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950"><b>Weighted Aggregate — satu hasil gabungan.</b> Gunakan mode ini untuk menggabungkan beberapa komponen menjadi satu nilai akhir. Contoh: tugas 80 berbobot 40 dan ujian 90 berbobot 60 menghasilkan 86.</div>${jsonGuide("Cara menambah komponen","Setiap objek adalah satu komponen penilaian. Isi value dengan nilai komponen dan weight dengan bobotnya. Bobot tidak wajib berjumlah 100 karena sistem menormalisasi total bobot.")}${textarea("Komponen penilaian (JSON)","mwComponents",'[\n  {"name": "Tugas", "value": 80, "weight": 40},\n  {"name": "Ujian", "value": 90, "weight": 60}\n]',7)}`;
-    else if(kind==="subject_weighted") fields.innerHTML=`<div class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950"><b>Subject-level Weighted — hasil terpisah untuk setiap mata pelajaran.</b> Setiap mata pelajaran memiliki komponen dan bobot sendiri. Nama mata pelajaran pada Batch Conversion harus sama dengan nama pada JSON.</div>${jsonGuide("Cara menambah mata pelajaran","Tambahkan objek baru di dalam daftar subjects untuk setiap mata pelajaran. Di dalam components, tambahkan satu objek untuk setiap komponen. Pisahkan objek dengan koma dan jangan menambahkan koma setelah objek terakhir. Nilai dan bobot ditulis sebagai angka tanpa tanda kutip.")}${textarea("Data setiap mata pelajaran (JSON)","mwSubjectComponents",'{\n  "subjects": [\n    {\n      "name": "Mathematics",\n      "components": [\n        {"name": "Assignment", "value": 80, "weight": 20},\n        {"name": "Examination", "value": 90, "weight": 50},\n        {"name": "Project", "value": 70, "weight": 30}\n      ]\n    },\n    {\n      "name": "English",\n      "components": [\n        {"name": "Assignment", "value": 90, "weight": 20},\n        {"name": "Examination", "value": 80, "weight": 50},\n        {"name": "Project", "value": 85, "weight": 30}\n      ]\n    }\n  ]\n}',16)}<p class="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900"><b>Catatan Batch:</b> masukkan satu baris untuk setiap mata pelajaran. Nama sebelum tanda | harus cocok dengan name pada JSON. Nilai komponen dan bobot diambil dari JSON; angka setelah tanda | pada daftar batch tidak digunakan untuk menghitung hasil.</p>`;
+    else if(kind==="weighted") fields.innerHTML=textarea("Komponen JSON — value dan weight","mwComponents",'[\n  {"value": 80, "weight": 40},\n  {"value": 90, "weight": 60}\n]',7);
   }
   el("mwKind").addEventListener("change",renderFields); renderFields();
   el("mwTutorialToggle").addEventListener("click",()=>el("mwTutorial").classList.toggle("hidden"));
@@ -144,7 +142,6 @@
     if(kind==="table") rule.table=JSON.parse(el("mwTable").value);
     if(kind==="interval") rule.intervals=JSON.parse(el("mwIntervals").value);
     if(kind==="weighted") rule.components=JSON.parse(el("mwComponents").value);
-    if(kind==="subject_weighted") {const data=JSON.parse(el("mwSubjectComponents").value);rule.subjects=data.subjects;}
     return rule;
   }
   function applyRuleToForm(rule) {
@@ -171,7 +168,6 @@
     if (rule.table) set("mwTable", JSON.stringify(rule.table, null, 2));
     if (rule.intervals) set("mwIntervals", JSON.stringify(rule.intervals, null, 2));
     if (rule.components) set("mwComponents", JSON.stringify(rule.components, null, 2));
-    if (rule.subjects) set("mwSubjectComponents", JSON.stringify({subjects:rule.subjects}, null, 2));
   }
 
   try {
@@ -210,7 +206,7 @@
     const rule=readRule();
     if(!window.gradeConversionAPI)throw new Error("API Python tidak tersedia.");
     const values=samples();
-    if(rule.kind!=="subject_weighted"&&!values.length){
+    if(!values.length){
       el("mwPreviewResults").textContent="Masukkan minimal satu nilai untuk melihat hasil.";
       return;
     }
@@ -218,31 +214,13 @@
     el("mwPreviewResults").textContent="Menghitung preview dengan Python...";
     playgroundQueue=playgroundQueue.then(async()=>{
       if(requestId!==playgroundRequest)return;
-      if(rule.kind==="subject_weighted"){
-        const subjects=rule.subjects||[];
-        if(!subjects.length)throw new Error("Tambahkan minimal satu mata pelajaran pada JSON.");
-        const out=[];
-        for(const subject of subjects){
-          try{
-            const weightedRule={...rule,kind:"weighted",components:subject.components||[]};
-            const result=await window.gradeConversionAPI.convertManual(0,weightedRule);
-            out.push({subject:subject.name,result:result.nilai_konversi,status:"Berhasil — belum terverifikasi",detail:"Dihitung dari komponen dan bobot mata pelajaran ini."});
-          }catch(error){
-            const issue=describeConversionError(error,{kind:"weighted"});
-            out.push({subject:subject.name,result:"—",status:issue.status,detail:issue.detail});
-          }
-        }
-        if(requestId!==playgroundRequest)return;
-        el("mwPreviewResults").innerHTML=table(["Mata pelajaran","Hasil tertimbang","Status","Keterangan"],out.map(x=>[x.subject||"(nama belum diisi)",x.result,x.status,x.detail]));
-      }else{
-        const out=await window.gradeConversionAPI.previewManual(rule,values);
-        if(requestId!==playgroundRequest)return;
-        el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil konversi","Status","Keterangan"],out.map(x=>{
-          const issue=x.error?describeConversionError(x.error,rule):null;
-          const status=issue?.status||"Berhasil — belum terverifikasi";
-          return [x.nilai_asli,x.nilai_konversi??"—",status,issue?.detail||"Aturan manual belum diverifikasi secara independen."];
-        }));
-      }
+      const out=await window.gradeConversionAPI.previewManual(rule,values);
+      if(requestId!==playgroundRequest)return;
+      el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil konversi","Status","Keterangan"],out.map(x=>{
+        const issue=x.error?describeConversionError(x.error,rule):null;
+        const status=issue?.status||"Berhasil — belum terverifikasi";
+        return [x.nilai_asli,x.nilai_konversi??"—",status,issue?.detail||"Aturan manual belum diverifikasi secara independen."];
+      }));
       el("mwStatus").textContent="Playground diperbarui menggunakan Python Manual Rule Engine.";
     }).catch(error=>{
       if(requestId===playgroundRequest){
@@ -283,16 +261,7 @@
       const p=lines[i].indexOf("|");if(p<1||!lines[i].slice(p+1).trim())throw new Error("Baris "+(i+1)+" harus berformat Mata Pelajaran|Nilai.");
       const subject=lines[i].slice(0,p).trim(),raw=lines[i].slice(p+1).trim(),n=Number(raw),value=Number.isFinite(n)&&raw!==""?n:raw;
       try{
-        let result;
-        if(rule.kind==="subject_weighted"){
-          const config=(rule.subjects||[]).find(x=>String(x.name||"").trim().toLowerCase()===subject.toLowerCase());
-          if(!config)throw new Error("Konfigurasi Subject-level Weighted untuk mata pelajaran '"+subject+"' tidak ditemukan.");
-          result=await window.gradeConversionAPI.convertManual(0,{...rule,kind:"weighted",components:config.components||[]});
-          result.metode="manual_subject_weighted";
-          result.rumus="Weighted components: "+subject;
-        }else{
-          result=await window.gradeConversionAPI.convertManual(value,rule);
-        }
+        const result=await window.gradeConversionAPI.convertManual(value,rule);
         rows.push([subject,raw,result.nilai_konversi,result.metode,result.status_metodologi,"—"]);
         reportRows.push({subject,raw,converted:result.nilai_konversi,formula:result.rumus||result.metode,status:result.status_metodologi});
       }catch(e){
