@@ -44,6 +44,83 @@
     let pyodide = null;
     let pyodidePromise = null;
 
+    // Developer Inspector data stays in memory only. Never store API keys or uploaded files.
+    const developerTrace = {
+        rawGeminiResponse: null,
+        parsedJson: null,
+        normalizedJson: null,
+        conversionInputs: [],
+        conversionResults: [],
+        errors: []
+    };
+    const traceJson = value => JSON.stringify(value, null, 2);
+    function setTrace(name, value) {
+        developerTrace[name] = value;
+        renderDeveloperInspector();
+    }
+    function renderDeveloperInspector() {
+        const selector = el("developerTraceStage");
+        const output = el("developerTraceOutput");
+        if (!selector || !output) return;
+        const stages = {
+            rawGeminiResponse: developerTrace.rawGeminiResponse,
+            parsedJson: developerTrace.parsedJson,
+            normalizedJson: developerTrace.normalizedJson,
+            conversionInputs: developerTrace.conversionInputs,
+            conversionResults: developerTrace.conversionResults,
+            errors: developerTrace.errors
+        };
+        const value = stages[selector.value];
+        output.textContent = value === null || value === undefined ||
+            (Array.isArray(value) && value.length === 0)
+            ? "Belum ada data pada tahap ini. Jalankan Smart Document terlebih dahulu."
+            : traceJson(value);
+    }
+    function recordTraceError(stage, error, details = {}) {
+        developerTrace.errors.push({
+            stage,
+            message: error?.message || String(error),
+            name: error?.name || "Error",
+            details,
+            timestamp: new Date().toISOString()
+        });
+        renderDeveloperInspector();
+    }
+    function initDeveloperInspector() {
+        const button = el("developerInspectorBtn");
+        const modal = el("developerInspectorModal");
+        const close = el("developerInspectorClose");
+        const selector = el("developerTraceStage");
+        const copy = el("developerTraceCopy");
+        if (!button || !modal || !selector) return;
+        button.addEventListener("click", () => {
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            renderDeveloperInspector();
+        });
+        close?.addEventListener("click", () => {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        });
+        modal.addEventListener("click", event => {
+            if (event.target === modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        });
+        selector.addEventListener("change", renderDeveloperInspector);
+        copy?.addEventListener("click", async () => {
+            const output = el("developerTraceOutput");
+            if (!output) return;
+            try {
+                await navigator.clipboard.writeText(output.textContent || "");
+                showToast("Data debugging berhasil disalin.");
+            } catch (_) {
+                showToast("Clipboard tidak tersedia. Pilih dan salin teks secara manual.", true);
+            }
+        });
+    }
+
     const el = id => document.getElementById(id);
     const note = message => {
         const statusEl = el("pythonStatus");
@@ -475,10 +552,13 @@ Kembalikan JSON valid saja:
         const body = await response.json();
         const text = body.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error("AI tidak menghasilkan data ekstraksi.");
+        setTrace("rawGeminiResponse", text);
         let extracted;
         try {
             extracted = JSON.parse(text.replace(/```json/gi, "").replace(/```/g, "").trim());
-        } catch (_) {
+            setTrace("parsedJson", extracted);
+        } catch (parseError) {
+            recordTraceError("Gemini JSON parsing", parseError);
             throw new Error("Respons ekstraksi AI bukan format JSON yang valid. Silakan coba kembali.");
         }
         if (!Array.isArray(extracted.students) || !extracted.students.length)
@@ -547,6 +627,13 @@ Kembalikan JSON valid saja:
     async function runSmart() {
         if (!state.files.length) throw new Error("Unggah transkrip terlebih dahulu.");
         showLoading();
+        developerTrace.rawGeminiResponse = null;
+        developerTrace.parsedJson = null;
+        developerTrace.normalizedJson = null;
+        developerTrace.conversionInputs = [];
+        developerTrace.conversionResults = [];
+        developerTrace.errors = [];
+        renderDeveloperInspector();
         try {
             const students = await readDocumentWithAI();
             // Preserve the OCR label for traceability, but use a country-specific
@@ -558,15 +645,25 @@ Kembalikan JSON valid saja:
                     student.education_level
                 );
             });
+            setTrace("normalizedJson", students);
             await initPython();
             let yamlReady = true;
             for (const student of students) {
-                if (!student.country_code || !student.education_level ||
-                    !(await hasYaml(student.country_code, student.education_level))) {
+                const available = Boolean(
+                    student.country_code &&
+                    student.education_level &&
+                    await hasYaml(student.country_code, student.education_level)
+                );
+                student.yaml_lookup = {
+                    country: student.country_code || null,
+                    level: student.education_level || null,
+                    available
+                };
+                if (!available) {
                     yamlReady = false;
-                    break;
                 }
             }
+            setTrace("normalizedJson", students);
             if (!yamlReady) {
                 populateManualFallback(students);
                 warn("YAML untuk negara/jenjang yang terdeteksi tidak tersedia. Sistem otomatis beralih ke Manual Mode dan menyalin data hasil ekstraksi. Periksa data, tentukan aturan konversi, uji preview, lalu jalankan batch. Tidak ada nilai yang dikonversi oleh AI.");
@@ -596,10 +693,30 @@ Kembalikan JSON valid saja:
                         });
                         continue;
                     }
+                    const conversionInput = {
+                        country: student.country_code,
+                        level: student.education_level,
+                        subject: row.subject_original || "-",
+                        grade_original: row.grade_original,
+                        grade_original_type: typeof row.grade_original
+                    };
+                    developerTrace.conversionInputs.push(conversionInput);
+                    renderDeveloperInspector();
                     try {
                         const result = await calculate(student.country_code, student.education_level, row.grade_original);
+                        developerTrace.conversionResults.push({
+                            ...conversionInput,
+                            result
+                        });
+                        renderDeveloperInspector();
                         subjects.push({ subject: row.subject_original || "-", original: row.grade_original, result });
                     } catch (convErr) {
+                        recordTraceError("Python conversion", convErr, conversionInput);
+                        developerTrace.conversionResults.push({
+                            ...conversionInput,
+                            error: convErr.message || String(convErr)
+                        });
+                        renderDeveloperInspector();
                         subjects.push({
                             subject: row.subject_original || "-",
                             original: row.grade_original,
@@ -626,11 +743,14 @@ Kembalikan JSON valid saja:
             showConverted(convertedStudents);
             showToast("AI selesai membaca dokumen; Python berhasil menghitung konversi.");
         } catch (error) {
+            recordTraceError("Smart Document", error);
             hideLoading();
             window.resetPreviewState?.();
             throw error;
         }
     }
+
+    initDeveloperInspector();
 
     // Intercept the legacy handler so the old AI-as-calculator path cannot execute.
     el("processBtn").addEventListener("click", async event => {
