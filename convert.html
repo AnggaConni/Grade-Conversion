@@ -344,12 +344,18 @@
                     Personal Workspace
                 </div>
                 <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-                    <div id="aiKeyPanel" class="hidden relative w-full sm:w-72">
-                        <i class="ph ph-key text-blue-100 text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input type="password" id="apiKeyInput" placeholder="Masukkan Gemini API Key..." class="w-full rounded-xl border border-white/25 bg-white/10 py-2 pl-9 pr-9 font-mono text-xs text-white placeholder-blue-100/70 transition focus:border-white focus:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/30" autocomplete="off">
-                        <button type="button" id="toggleApiKeyBtn" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-100/80 hover:text-white p-1 rounded" title="Tampilkan/Sembunyikan API Key" aria-label="Tampilkan atau sembunyikan API Key">
-                            <i id="toggleApiKeyIcon" class="ph ph-eye text-base"></i>
-                        </button>
+                    <div id="aiKeyPanel" class="hidden relative w-full sm:w-80">
+                        <div class="relative">
+                            <i class="ph ph-key text-blue-100 text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input type="password" id="apiKeyInput" placeholder="Masukkan Gemini API Key..." class="w-full rounded-xl border border-white/25 bg-white/10 py-2 pl-9 pr-9 font-mono text-xs text-white placeholder-blue-100/70 transition focus:border-white focus:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/30" autocomplete="off">
+                            <button type="button" id="toggleApiKeyBtn" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-100/80 hover:text-white p-1 rounded" title="Tampilkan/Sembunyikan API Key" aria-label="Tampilkan atau sembunyikan API Key">
+                                <i id="toggleApiKeyIcon" class="ph ph-eye text-base"></i>
+                            </button>
+                        </div>
+                        <label class="mt-1.5 flex items-center gap-1.5 text-[10px] leading-tight text-blue-100/90">
+                            <input type="checkbox" id="rememberApiKey" class="accent-emerald-400">
+                            Simpan API key di browser/perangkat ini
+                        </label>
                     </div>
                     <button type="button" id="developerInspectorBtn" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white/80 shadow-sm transition hover:bg-white/20 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/50" title="Developer Inspector — data ekstraksi & debugging" aria-label="Developer Inspector">
                         <i class="ph ph-bug text-xl"></i>
@@ -662,9 +668,44 @@
         // --- Initialization ---
         let toastTimer = null;
 
+        const GEMINI_KEY_STORAGE = 'gemini_api_key_dikdasmen';
+
         window.addEventListener('DOMContentLoaded', () => {
-            if (elements.apiKey) elements.apiKey.value = '';
-            localStorage.removeItem('gemini_api_key_dikdasmen');
+            const remember = document.getElementById('rememberApiKey');
+            try {
+                const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE);
+                if (savedKey && elements.apiKey && remember) {
+                    elements.apiKey.value = savedKey;
+                    remember.checked = true;
+                }
+            } catch (error) {
+                console.warn('Penyimpanan lokal API key tidak tersedia:', error);
+            }
+
+            remember?.addEventListener('change', () => {
+                try {
+                    if (remember.checked) {
+                        const key = elements.apiKey?.value.trim();
+                        if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key);
+                    } else {
+                        localStorage.removeItem(GEMINI_KEY_STORAGE);
+                    }
+                } catch (error) {
+                    remember.checked = false;
+                    showToast('Browser tidak mengizinkan penyimpanan API key lokal.', true);
+                }
+            });
+
+            elements.apiKey?.addEventListener('input', () => {
+                if (!remember?.checked) return;
+                try {
+                    const key = elements.apiKey.value.trim();
+                    if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key);
+                    else localStorage.removeItem(GEMINI_KEY_STORAGE);
+                } catch (error) {
+                    showToast('Gagal menyimpan API key di browser.', true);
+                }
+            });
         });
 
         window.toggleApiKeyVisibility = function() {
