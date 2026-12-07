@@ -285,12 +285,25 @@ def _manual_preview_json(payload):
         );
     }
 
+    function normalizeGradeForPython(grade) {
+        if (typeof grade !== "string") return grade;
+        const trimmed = grade.trim();
+
+        // German-style decimal comma: convert only unambiguous numeric values
+        // such as "2,5" to 2.5. Keep letter grades and all other strings intact.
+        if (/^[+-]?\\d+,\\d+$/.test(trimmed)) {
+            return Number(trimmed.replace(",", "."));
+        }
+        return grade;
+    }
+
     async function calculate(country, level, grade, manualSpec = null) {
         const runtime = await initPython();
+        const gradeForPython = normalizeGradeForPython(grade);
         runtime.globals.set("grade_payload", JSON.stringify({
             country: String(country || "").trim().toUpperCase(),
             level: normalizeEducationLevel(country, level),
-            grade,
+            grade: gradeForPython,
             manual_spec: manualSpec
         }));
         const output = await runtime.runPythonAsync(`
