@@ -61,11 +61,30 @@
       </div>
       <p id="mwStatus" class="text-xs text-slate-600" aria-live="polite">Isi aturan, lalu jalankan preview untuk memeriksa hasil.</p>
     </div>
-    <div class="rounded-xl border bg-white p-4 space-y-3">
-      <div class="flex flex-wrap items-center gap-1"><h3 class="font-bold">Conversion Playground</h3><span title="Laboratorium untuk mencoba beberapa nilai menggunakan aturan yang sedang aktif di Rule Builder. Hasil diperbarui otomatis saat nilai atau aturan berubah. Perhitungan memakai Python Manual Rule Engine yang sama dengan Batch Conversion. Jika nilai berada di luar rentang dan extrapolation tidak diizinkan, hasil akan ditandai Out of Range." aria-label="Bantuan Conversion Playground" class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold text-slate-500">?</span></div>
-      <label class="block text-sm font-semibold">Nilai uji, pisahkan dengan koma <span title="Masukkan angka yang ingin diuji, misalnya 0, 60, 75, 85, 100. Setiap angka dihitung secara terpisah dengan aturan aktif." aria-label="Bantuan nilai uji" class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-300 bg-slate-50 text-[10px] font-bold text-slate-500">?</span><input id="mwSamples" value="0, 60, 75, 85, 100" class="mt-1 w-full rounded-lg border p-2"></label>
-      <p class="text-xs text-slate-500">Hasil dihitung otomatis dengan aturan aktif di Rule Builder. Tidak perlu menekan tombol batch.</p>
-      <div id="mwPreviewResults" class="overflow-x-auto text-sm text-slate-600" aria-live="polite">Menyiapkan preview...</div>
+    <style>
+      @keyframes mwPlaygroundGlow {
+        0%, 100% { box-shadow: 0 0 0 1px rgba(245,158,11,.16), 0 4px 14px rgba(245,158,11,.08); }
+        50% { box-shadow: 0 0 0 2px rgba(245,158,11,.28), 0 6px 22px rgba(245,158,11,.18); }
+      }
+      .mw-playground-glow { animation: mwPlaygroundGlow 3s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) { .mw-playground-glow { animation: none; } }
+    </style>
+    <div class="mw-playground-glow rounded-xl border-2 border-amber-300 bg-amber-50/80 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1">
+          <i class="ph ph-flask text-amber-600 text-lg"></i>
+          <h3 class="font-bold text-amber-950">Laboratorium Uji Coba Konversi</h3>
+          <span title="Gunakan area ini untuk mencoba beberapa nilai sebelum memproses data peserta didik. Playground membaca aturan yang sedang aktif di Rule Builder dan memakai Python Manual Rule Engine yang sama dengan Batch Conversion. Hasil akan diperbarui otomatis saat nilai atau aturan berubah." aria-label="Bantuan laboratorium uji coba konversi" class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-amber-400 bg-white text-[10px] font-bold text-amber-700">?</span>
+        </div>
+        <span class="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800">Uji coba sebelum batch</span>
+      </div>
+      <p class="text-sm leading-relaxed text-amber-950">Coba beberapa nilai untuk memastikan aturan konversi bekerja sesuai harapan. Periksa hasilnya terlebih dahulu. Jika sudah sesuai, masukkan daftar nilai peserta didik pada bagian <b>Batch Conversion</b>, lalu klik <b>Hitung batch dengan Python</b>.</p>
+      <label class="block text-sm font-semibold text-amber-950">Nilai contoh (pisahkan dengan koma) <span title="Masukkan nilai-nilai contoh yang ingin diuji, misalnya 0, 60, 75, 85, 100. Setiap nilai dihitung otomatis menggunakan aturan aktif di Rule Builder. Ini hanya simulasi, bukan data peserta didik." aria-label="Bantuan nilai contoh" class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-amber-400 bg-white text-[10px] font-bold text-amber-700">?</span><input id="mwSamples" value="0, 60, 75, 85, 100" class="mt-1 w-full rounded-lg border border-amber-300 bg-white p-2 text-slate-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"></label>
+      <div class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-100/80 p-3 text-xs leading-relaxed text-amber-900" role="note">
+        <i class="ph ph-warning-circle mt-0.5 text-base"></i>
+        <p><b>Perhatian:</b> hasil ini merupakan simulasi untuk menguji aturan, bukan hasil evaluasi akademik resmi. Pastikan titik acuan, batas nilai, metode, dan sumber referensi sudah benar sebelum menjalankan batch.</p>
+      </div>
+      <div id="mwPreviewResults" class="overflow-x-auto rounded-lg border border-amber-200 bg-white text-sm text-slate-700" aria-live="polite">Menyiapkan hasil uji coba...</div>
     </div>
     <div class="rounded-xl border bg-white p-4 space-y-3">
       <h3 class="font-bold">Batch Conversion</h3>
