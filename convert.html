@@ -351,6 +351,9 @@
                             <i id="toggleApiKeyIcon" class="ph ph-eye text-base"></i>
                         </button>
                     </div>
+                    <button type="button" id="developerInspectorBtn" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white/80 shadow-sm transition hover:bg-white/20 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/50" title="Developer Inspector — data ekstraksi & debugging" aria-label="Developer Inspector">
+                        <i class="ph ph-bug text-xl"></i>
+                    </button>
                     <button type="button" onclick="openHelpModal()" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white shadow-sm transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50" title="Panduan Penggunaan" aria-label="Panduan Penggunaan">
                         <i class="ph ph-question text-xl"></i>
                     </button>
@@ -1193,6 +1196,35 @@
             window.showPreviewResults();
         }
     </script>
+    <!-- Developer Inspector: session-only diagnostic data; never displays API keys or uploaded file bytes. -->
+    <div id="developerInspectorModal" class="hidden fixed inset-0 z-[100] items-center justify-center bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="developerInspectorTitle">
+        <section class="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">
+                <div>
+                    <h2 id="developerInspectorTitle" class="font-extrabold text-slate-900"><i class="ph ph-bug mr-2 text-blue-600"></i>Developer Inspector</h2>
+                    <p class="text-xs text-slate-500">Jejak ekstraksi Gemini dan input Python — hanya tersimpan selama tab ini terbuka.</p>
+                </div>
+                <button type="button" id="developerInspectorClose" class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200" aria-label="Tutup inspector">Tutup ✕</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 sm:px-6">
+                <label for="developerTraceStage" class="text-sm font-semibold text-slate-700">Tahap data</label>
+                <select id="developerTraceStage" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                    <option value="rawGeminiResponse">1. Raw response Gemini</option>
+                    <option value="parsedJson">2. Parsed JSON</option>
+                    <option value="normalizedJson">3. Normalized JSON + YAML lookup</option>
+                    <option value="conversionInputs">4. Input yang dikirim ke Python</option>
+                    <option value="conversionResults">5. Hasil / error konversi</option>
+                    <option value="errors">6. Error log</option>
+                </select>
+                <button type="button" id="developerTraceCopy" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"><i class="ph ph-copy mr-1"></i>Salin JSON</button>
+            </div>
+            <pre id="developerTraceOutput" class="min-h-[260px] flex-1 overflow-auto whitespace-pre-wrap break-words bg-slate-950 p-4 font-mono text-xs leading-relaxed text-emerald-300 sm:p-6">Belum ada data. Jalankan Smart Document terlebih dahulu.</pre>
+            <div class="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 sm:px-6">
+                Privasi: data identitas hasil OCR dapat muncul di sini. Data hanya berada di memori tab browser dan tidak dikirim ke server oleh Inspector. API key dan byte dokumen yang diunggah tidak ditampilkan. Jangan bagikan screenshot tanpa menyamarkan identitas.
+            </div>
+        </section>
+    </div>
+
     <script src="./export-engine.js"></script>
     <script src="./modes.js"></script>
     <script src="./manual-workbench.js"></script>
