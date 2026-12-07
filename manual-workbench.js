@@ -156,13 +156,37 @@
   } catch (_) {}
 
   function samples(){return el("mwSamples").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const n=Number(x);return x!==""&&Number.isFinite(n)?n:x;});}
+  function cleanPythonError(error){
+    const raw=String(error?.message||error||"Kesalahan perhitungan.");
+    const manualMatch=raw.match(/ManualRuleError:\\s*([^\\r\\n]+)/);
+    if(manualMatch)return manualMatch[1].trim();
+    const valueMatch=raw.match(/(?:ValueError|TypeError|ZeroDivisionError):\\s*([^\\r\\n]+)/);
+    if(valueMatch)return valueMatch[1].trim();
+    return raw.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(-1)[0]||"Kesalahan perhitungan.";
+  }
+  function describeConversionError(error,rule){
+    const message=cleanPythonError(error);
+    const isRange=/di luar rentang|luar rentang|out of range|outside (?:the )?range/i.test(message);
+    if(isRange){
+      if(rule&&(rule.kind==="anchored"||rule.kind==="multipoint")){
+        const points=rule.kind==="anchored"?rule.anchors:rule.points;
+        const values=(points||[]).map(p=>Number(p.source)).filter(Number.isFinite);
+        if(values.length>=2){
+          const min=Math.min(...values),max=Math.max(...values);
+          return {category:"out_of_range",status:"Out of Range",detail:"Nilai harus berada di antara "+min+" dan "+max+". Aktifkan extrapolation jika ingin menghitung di luar rentang tersebut."};
+        }
+      }
+      return {category:"out_of_range",status:"Out of Range",detail:"Nilai berada di luar rentang yang diizinkan. Periksa batas aturan atau aktifkan extrapolation jika tersedia."};
+    }
+    return {category:"calculation_error",status:"Calculation Error",detail:message};
+  }
   function table(headers,rows){return `<table class="min-w-full border-collapse text-sm"><thead><tr>${headers.map(h=>`<th class="border bg-slate-50 p-2 text-left">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td class="border p-2">${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;}
   async function preview(){
     const rule=readRule();
     if(!window.gradeConversionAPI)throw new Error("API Python tidak tersedia.");
     el("mwStatus").textContent="Menjalankan preview dengan Python...";
     const out=await window.gradeConversionAPI.previewManual(rule,samples());
-    el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil","Status"],out.map(x=>[x.nilai_asli,x.nilai_konversi??"—",x.error||"OK"]));
+    el("mwPreviewResults").innerHTML=table(["Nilai asal","Hasil","Status","Keterangan"],out.map(x=>{const issue=x.error?describeConversionError(x.error,rule):null;return [x.nilai_asli,x.nilai_konversi??"—",issue?.status||"OK",issue?.detail||"—"];}));
     el("mwStatus").textContent="Preview selesai. Periksa batas, titik acuan, dan hasil sebelum batch conversion.";
   }
   el("mwPreview").addEventListener("click",async()=>{const btn=el("mwPreview");btn.disabled=true;try{await preview();}catch(e){el("mwStatus").textContent=e.message;}finally{btn.disabled=false;}});
@@ -185,17 +209,20 @@
         rows.push([subject,raw,result.nilai_konversi,result.metode,result.status_metodologi]);
         reportRows.push({subject,raw,converted:result.nilai_konversi,formula:result.rumus||result.metode,status:result.status_metodologi});
       }catch(e){
-        rows.push([subject,raw,"ERROR",e.message,"gagal"]);
-        reportRows.push({subject,raw,converted:"ERROR",formula:e.message,status:"gagal"});
+        const issue=describeConversionError(e,rule);
+        rows.push([subject,raw,"ERROR","—",issue.status,issue.detail]);
+        reportRows.push({subject,raw,converted:"ERROR",formula:"—",status:issue.status,detail:issue.detail});
       }
     }
-    el("mwBatchResults").innerHTML=table(["Mata pelajaran","Asal","Konversi","Metode","Status"],rows);
+    el("mwBatchResults").innerHTML=table(["Mata pelajaran","Asal","Konversi","Metode","Status","Keterangan"],rows);
     const name=el("mwStudentName").value.trim()||"Tidak dicantumkan",school=el("mwSchool").value.trim()||"Tidak dicantumkan",country=el("mwCountry").value.trim()||"Tidak dicantumkan",level=el("mwLevel").value.trim()||"Tidak dicantumkan";
     const now=new Date(),docYear=now.getFullYear(),docId=Math.floor(1000+Math.random()*9000);
     const date=now.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
     const report=el("exportableWrapper"),statsBar=el("statsBar");
     const okCount=reportRows.filter(r=>r.status!=="gagal").length;
     const errCount=reportRows.length-okCount;
+    const outOfRangeCount=reportRows.filter(r=>r.status==="Out of Range").length;
+    const calculationErrorCount=reportRows.filter(r=>r.status==="Calculation Error").length;
     if(statsBar){
       const numericVals=reportRows.map(r=>Number(r.converted)).filter(v=>Number.isFinite(v));
       const avg=numericVals.length?Number((numericVals.reduce((a,b)=>a+b,0)/numericVals.length).toFixed(2)):"-";
@@ -214,9 +241,10 @@
         "<td style='border:1px solid #000;padding:6px'>"+esc(r.subject)+"</td>" +
         "<td style='border:1px solid #000;padding:6px;text-align:center'>"+esc(r.raw)+"</td>" +
         "<td style='border:1px solid #000;padding:6px;text-align:center;font-weight:bold'>"+esc(r.converted)+"</td>" +
-        "<td style='border:1px solid #000;padding:6px;font-size:9.5pt'>"+esc(r.status)+"</td>" +
+        "<td style='border:1px solid #000;padding:6px;font-size:9.5pt'>"+esc(r.status==="manual_tidak_terverifikasi"?"Berhasil — belum terverifikasi":r.status)+"</td>" +
+        "<td style='border:1px solid #000;padding:6px;font-size:9pt'>"+esc(r.detail||"—")+"</td>" +
       "</tr>").join("");
-      const narrative=`Sebanyak ${okCount} dari ${reportRows.length} mata pelajaran berhasil dihitung menggunakan Python Manual Rule Engine dengan metodologi '${rule.kind}' (presisi ${rule.precision} desimal). Sumber rujukan: ${rule.source||"Tidak dicantumkan"}.` + (errCount>0?` Terdapat ${errCount} baris dengan status gagal/ERROR yang wajib diperbaiki sebelum digunakan.`:"") + " Seluruh aturan manual berstatus belum terverifikasi secara independen (manual_tidak_terverifikasi).";
+      const narrative=`Sebanyak ${okCount} dari ${reportRows.length} mata pelajaran berhasil dihitung menggunakan Python Manual Rule Engine dengan metodologi '${rule.kind}' (presisi ${rule.precision} desimal). Sumber rujukan: ${rule.source||"Tidak dicantumkan"}.` + (errCount>0?` Terdapat ${errCount} baris yang belum berhasil dikonversi: ${outOfRangeCount} di luar rentang dan ${calculationErrorCount} kesalahan perhitungan. Periksa baris tersebut sebelum digunakan.`:"") + " Seluruh aturan manual berstatus belum terverifikasi secara independen (manual_tidak_terverifikasi).";
       const pageHtml=`<div data-manual-report class="a4-page relative fade-up">
         <div data-word-header style="border-bottom: 3px solid black; padding-bottom: 12px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; text-align: center; gap: 20px;">
           <div style="width:70px;height:70px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold;border:2px solid #334155;border-radius:50%;flex-shrink:0;">GC</div>
@@ -248,7 +276,8 @@
               <th style="border: 1px solid #000; padding: 7px; width: 40%; text-align: left;">Mata Pelajaran</th>
               <th style="border: 1px solid #000; padding: 7px; width: 15%; text-align: center;">Nilai Asal</th>
               <th style="border: 1px solid #000; padding: 7px; width: 16%; text-align: center;">Nilai Konversi</th>
-              <th style="border: 1px solid #000; padding: 7px; width: 23%; text-align: left;">Status Metodologi</th>
+              <th style="border: 1px solid #000; padding: 7px; width: 18%; text-align: left;">Status</th>
+              <th style="border: 1px solid #000; padding: 7px; width: 20%; text-align: left;">Keterangan</th>
             </tr>
           </thead>
           <tbody>${body}</tbody>
@@ -282,6 +311,6 @@
       }
       if(typeof window.showToast==="function")window.showToast("Batch selesai! Laporan siap diekspor ke Word (.doc) atau PDF.");
     }
-    el("mwStatus").textContent="Batch selesai. Gunakan tombol Word (.doc) atau PDF di atas (atau pada panel Preview Laporan di bawah) untuk mengekspor.";
+    el("mwStatus").textContent="Batch selesai: "+okCount+" berhasil, "+outOfRangeCount+" di luar rentang, "+calculationErrorCount+" kesalahan perhitungan. Gunakan tombol Word (.doc) atau PDF untuk mengekspor.";
   }catch(e){el("mwStatus").textContent=e.message;}finally{btn.disabled=false;}});
 })();
