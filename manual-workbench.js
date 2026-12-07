@@ -158,11 +158,11 @@
   function samples(){return el("mwSamples").value.split(",").map(x=>x.trim()).filter(Boolean).map(x=>{const n=Number(x);return x!==""&&Number.isFinite(n)?n:x;});}
   function cleanPythonError(error){
     const raw=String(error?.message||error||"Kesalahan perhitungan.");
-    const manualMatch=raw.match(/ManualRuleError:\\s*([^\\r\\n]+)/);
+    const manualMatch=raw.match(/ManualRuleError:\s*([^\r\n]+)/);
     if(manualMatch)return manualMatch[1].trim();
-    const valueMatch=raw.match(/(?:ValueError|TypeError|ZeroDivisionError):\\s*([^\\r\\n]+)/);
+    const valueMatch=raw.match(/(?:ValueError|TypeError|ZeroDivisionError):\s*([^\r\n]+)/);
     if(valueMatch)return valueMatch[1].trim();
-    return raw.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(-1)[0]||"Kesalahan perhitungan.";
+    return raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(-1)[0]||"Kesalahan perhitungan.";
   }
   function describeConversionError(error,rule){
     const message=cleanPythonError(error);
@@ -206,7 +206,7 @@
       const subject=lines[i].slice(0,p).trim(),raw=lines[i].slice(p+1).trim(),n=Number(raw),value=Number.isFinite(n)&&raw!==""?n:raw;
       try{
         const result=await window.gradeConversionAPI.convertManual(value,rule);
-        rows.push([subject,raw,result.nilai_konversi,result.metode,result.status_metodologi]);
+        rows.push([subject,raw,result.nilai_konversi,result.metode,result.status_metodologi,"—"]);
         reportRows.push({subject,raw,converted:result.nilai_konversi,formula:result.rumus||result.metode,status:result.status_metodologi});
       }catch(e){
         const issue=describeConversionError(e,rule);
