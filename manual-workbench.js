@@ -247,56 +247,68 @@
       const narrative=`Sebanyak ${okCount} dari ${reportRows.length} mata pelajaran berhasil dihitung menggunakan Python Manual Rule Engine dengan metodologi '${rule.kind}' (presisi ${rule.precision} desimal). Sumber rujukan: ${rule.source||"Tidak dicantumkan"}.` + (errCount>0?` Terdapat ${errCount} baris yang belum berhasil dikonversi: ${outOfRangeCount} di luar rentang dan ${calculationErrorCount} kesalahan perhitungan. Periksa baris tersebut sebelum digunakan.`:"") + " Seluruh aturan manual berstatus belum terverifikasi secara independen (manual_tidak_terverifikasi).";
       const pageHtml=`<div data-manual-report class="a4-page relative fade-up">
         <div data-word-header style="border-bottom: 3px solid black; padding-bottom: 12px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; text-align: center; gap: 20px;">
-          <div style="width:70px;height:70px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold;border:2px solid #334155;border-radius:50%;flex-shrink:0;">GC</div>
+          <div style="width:70px;height:70px;flex:0 0 70px;display:flex;align-items:center;justify-content:center;"><img src="./Kementerian%20Pendidikan%20Logo.svg" alt="Logo Kementerian Pendidikan" style="display:block;width:70px;height:70px;object-fit:contain;"></div>
           <div>
             <h2 style="font-size: 16pt; font-weight: bold; margin: 0; text-transform: uppercase; line-height: 1.2;">Laporan Konversi Nilai Akademik</h2>
-            <h3 style="font-size: 13pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase; line-height: 1.2;">Manual Conversion Workbench</h3>
-            <p style="font-size: 10pt; margin: 4px 0 0 0;">Laporan hasil perhitungan deterministik Python berdasarkan aturan manual pengguna</p>
+            <h3 style="font-size: 14pt; font-weight: bold; margin: 0; text-transform: uppercase; line-height: 1.2;">Republik Indonesia</h3>
+            <p style="font-size: 10pt; margin: 4px 0 0 0;">Laporan hasil perhitungan akademik</p>
             <p style="font-size: 10pt; margin: 0;">Laman: Alat bantu personal — bukan dokumen resmi pemerintah</p>
           </div>
-          <div style="width: 70px; flex-shrink: 0;"></div>
+          <div style="width:70px;flex:0 0 70px;"></div>
         </div>
-        <div style="text-align: center; margin-bottom: 20px;">
-          <h1 style="font-size: 14pt; font-weight: bold; text-decoration: underline; margin: 0; text-transform: uppercase;">Laporan Konversi Nilai Akademik</h1>
-          <p style="font-size: 11pt; margin: 4px 0 0 0;">ID Laporan: GC-MW-${docId}-${docYear}</p>
+        <div style="text-align:center;margin-bottom:24px;">
+          <h1 style="font-size:14pt;font-weight:bold;text-decoration:underline;margin:0;text-transform:uppercase;">Laporan Konversi Nilai Akademik</h1>
+          <p style="font-size:11pt;margin:4px 0 0 0;">ID Laporan: GC-${docId}-${docYear}</p>
         </div>
-        <table style="width: 100%; font-size: 11pt; margin-bottom: 20px; border: none;">
-          <tr><td style="width: 32%; padding: 3px 0; font-weight: bold;">Nama Peserta Didik</td><td style="width: 2%; padding: 3px 0;">:</td><td data-student-name style="width: 66%; padding: 3px 0;">${esc(name)}</td></tr>
-          <tr><td style="padding: 3px 0; font-weight: bold;">Sekolah / Institusi Asal</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(school)}</td></tr>
-          <tr><td style="padding: 3px 0; font-weight: bold;">Negara / Sistem Asal</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(country)}</td></tr>
-          <tr><td style="padding: 3px 0; font-weight: bold;">Jenjang Pendidikan</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(level)}</td></tr>
-          <tr><td style="padding: 3px 0; font-weight: bold;">Metodologi &amp; Presisi</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">manual_${esc(rule.kind)} (${esc(rule.precision)} desimal)</td></tr>
-          <tr><td style="padding: 3px 0; font-weight: bold;">Sumber Metodologi</td><td style="padding: 3px 0;">:</td><td style="padding: 3px 0;">${esc(rule.source||"Tidak dicantumkan")}</td></tr>
+        <div style="font-size:11pt;margin-bottom:16px;text-align:justify;line-height:1.5;">
+          <p style="margin:0;">Berdasarkan data yang dimasukkan pengguna dan perhitungan deterministik menggunakan Python Manual Rule Engine, laporan ini merangkum hasil konversi berdasarkan aturan metodologi manual yang dipilih:</p>
+        </div>
+        <table style="width:100%;font-size:11pt;margin-bottom:24px;border:none;">
+          <tr><td style="width:30%;padding:4px 0;font-weight:bold;">Nama Peserta Didik</td><td style="width:2%;padding:4px 0;">:</td><td data-student-name style="width:68%;padding:4px 0;">${esc(name)}</td></tr>
+          <tr><td style="padding:4px 0;font-weight:bold;">Sekolah Asal</td><td style="padding:4px 0;">:</td><td style="padding:4px 0;">${esc(school)}</td></tr>
+          <tr><td style="padding:4px 0;font-weight:bold;">Negara / Sistem Asal</td><td style="padding:4px 0;">:</td><td style="padding:4px 0;">${esc(country)}</td></tr>
+          <tr><td style="padding:4px 0;font-weight:bold;">Jenjang Pendidikan</td><td style="padding:4px 0;">:</td><td style="padding:4px 0;">${esc(level)}</td></tr>
+          <tr><td style="padding:4px 0;font-weight:bold;">Metodologi &amp; Presisi</td><td style="padding:4px 0;">:</td><td style="padding:4px 0;">manual_${esc(rule.kind)} (${esc(rule.precision)} desimal)</td></tr>
+          <tr><td style="padding:4px 0;font-weight:bold;">Sumber Metodologi</td><td style="padding:4px 0;">:</td><td style="padding:4px 0;">${esc(rule.source||"Tidak dicantumkan")}</td></tr>
         </table>
-        <div style="font-size: 11pt; margin-bottom: 8px; font-weight: bold;">Tabel Hasil Konversi Nilai:</div>
-        <table style="width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 22px;" border="1">
+        <div style="font-size:11pt;margin-bottom:8px;font-weight:bold;">Tabel Hasil Konversi Nilai:</div>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5pt;margin-bottom:24px;" border="1">
           <thead>
-            <tr style="background-color: #f1f5f9;">
-              <th style="border: 1px solid #000; padding: 7px; width: 6%; text-align: center;">No</th>
-              <th style="border: 1px solid #000; padding: 7px; width: 40%; text-align: left;">Mata Pelajaran</th>
-              <th style="border: 1px solid #000; padding: 7px; width: 15%; text-align: center;">Nilai Asal</th>
-              <th style="border: 1px solid #000; padding: 7px; width: 16%; text-align: center;">Nilai Konversi</th>
-              <th style="border: 1px solid #000; padding: 7px; width: 18%; text-align: left;">Status</th>
-              <th style="border: 1px solid #000; padding: 7px; width: 20%; text-align: left;">Keterangan</th>
+            <tr style="background-color:#f1f5f9;">
+              <th style="border:1px solid #000;padding:8px;width:5%;text-align:center;">No</th>
+              <th style="border:1px solid #000;padding:8px;width:39%;text-align:left;">Mata Pelajaran (Subjek)</th>
+              <th style="border:1px solid #000;padding:8px;width:15%;text-align:center;">Nilai Asli</th>
+              <th style="border:1px solid #000;padding:8px;width:16%;text-align:center;">Konversi</th>
+              <th style="border:1px solid #000;padding:8px;width:25%;text-align:left;">Status / Keterangan</th>
             </tr>
           </thead>
-          <tbody>${body}</tbody>
+          <tbody>${reportRows.map((r,i)=>{
+            const status=r.status==="manual_tidak_terverifikasi"?"Berhasil — belum terverifikasi":r.status;
+            const detail=r.detail?'<br><span style="font-size:9pt;">'+esc(r.detail)+'</span>':"";
+            return "<tr>"+
+              "<td style='border:1px solid #000;padding:6px;text-align:center'>"+(i+1)+"</td>"+
+              "<td style='border:1px solid #000;padding:6px'>"+esc(r.subject)+"</td>"+
+              "<td style='border:1px solid #000;padding:6px;text-align:center'>"+esc(r.raw)+"</td>"+
+              "<td style='border:1px solid #000;padding:6px;text-align:center;font-weight:bold'>"+esc(r.converted)+"</td>"+
+              "<td style='border:1px solid #000;padding:6px;font-size:9.5pt'>"+esc(status)+detail+"</td>"+
+            "</tr>";
+          }).join("")}</tbody>
         </table>
-        <div style="font-size: 11pt; margin-bottom: 8px; font-weight: bold;">Catatan Metodologi &amp; Evaluasi:</div>
-        <div style="font-size: 10.5pt; text-align: justify; line-height: 1.55; margin-bottom: 28px; padding: 12px; border: 1px solid #ccc; background-color: #fafafa;">
+        <div style="font-size:11pt;margin-bottom:8px;font-weight:bold;">Catatan Evaluasi Akademik:</div>
+        <div style="font-size:11pt;text-align:justify;line-height:1.6;margin-bottom:32px;padding:12px;border:1px solid #ccc;background-color:#fafafa;">
           ${esc(narrative)}
         </div>
-        <div data-word-signature style="display: flex; justify-content: flex-end; font-size: 11pt; margin-bottom: 20px;">
-          <div style="text-align: center; width: 250px;">
-            <p style="margin: 0 0 4px 0;">Jakarta, ${esc(date)}</p>
-            <p style="margin: 0 0 65px 0;">Pengguna / Pemeriksa,</p>
-            <p style="margin: 0; font-weight: bold; text-decoration: underline;">( ......................................... )</p>
-            <p style="margin: 4px 0 0 0;">Catatan: verifikasi sumber dan metodologi.</p>
+        <div data-word-signature style="display:flex;justify-content:flex-end;font-size:11pt;margin-bottom:24px;">
+          <div style="text-align:center;width:250px;">
+            <p style="margin:0 0 4px 0;">Jakarta, ${esc(date)}</p>
+            <p style="margin:0 0 70px 0;">Pengguna / Pemeriksa,</p>
+            <p style="margin:0;font-weight:bold;text-decoration:underline;">( ......................................... )</p>
+            <p style="margin:4px 0 0 0;">Catatan: verifikasi sumber dan metodologi.</p>
           </div>
         </div>
-        <div data-doc-footer style="margin-top: auto; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #64748b; font-family: sans-serif;">
-          *Laporan ini disusun menggunakan aturan manual pengguna (status: manual_tidak_terverifikasi), bukan dokumen resmi atau keputusan penyetaraan pemerintah.<br>
-          Wajib dilakukan verifikasi independen terhadap sumber aturan dan transkrip asli.
+        <div data-doc-footer style="margin-top:auto;padding-top:12px;border-top:1px solid #e2e8f0;font-size:8pt;color:#64748b;font-family:sans-serif;">
+          *Laporan ini dibuat oleh alat bantu konversi nilai personal, bukan dokumen resmi atau keputusan penyetaraan pemerintah.<br>
+          Aturan manual belum terverifikasi secara independen. Wajib dilakukan verifikasi akhir terhadap sumber metodologi dan transkrip asli.
         </div>
       </div>`;
       report.insertAdjacentHTML("beforeend",pageHtml);
