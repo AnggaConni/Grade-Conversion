@@ -23,14 +23,13 @@
     function normalizeLevelLabel(value) {
         return String(value || "")
             .normalize("NFKD")
-            .replace(/[\\u0300-\\u036f]/g, "")
+            .replace(/[\u0300-\u036f]/g, "")
             .toLocaleLowerCase()
-            .replace(/\\([^)]*\\)/g, "     const COUNTRY_CONFIGS = ["AU","CN","DE","FR","GB","IN","JP","KR","MY","NL","SA","US"];
- ")
+            .replace(/\([^)]*\)/g, " $& ")
             .replace(/[()]/g, " ")
-            .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+            .replace(/[^\p{L}\p{N}]+/gu, " ")
             .trim()
-            .replace(/\\s+/g, " ");
+            .replace(/\s+/g, " ");
     }
 
     function normalizeEducationLevel(country, level) {
