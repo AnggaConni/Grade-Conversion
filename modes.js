@@ -291,7 +291,7 @@ def _manual_preview_json(payload):
 
         // German-style decimal comma: convert only unambiguous numeric values
         // such as "2,5" to 2.5. Keep letter grades and all other strings intact.
-        if (/^[+-]?\\d+,\\d+$/.test(trimmed)) {
+        if (/^[+-]?\d+,\d+$/.test(trimmed)) {
             return Number(trimmed.replace(",", "."));
         }
         return grade;
